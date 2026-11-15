@@ -9,6 +9,7 @@ import { advisorTips } from '../../engine/advisor';
 import { coalitionSeats } from '../../engine/polls';
 import { servicesAverage } from '../../engine/services';
 import { isPartyLeader, playerMinistry } from '../../engine/roles';
+import { currentPosition } from '../../engine/positions';
 import { electionCountdown } from '../../engine/calendar';
 import { playerListRank } from '../../engine/elections';
 import { ADVISOR } from '../../data/world';
@@ -299,7 +300,7 @@ function RoleCard() {
         </div>
         <div className="flex flex-wrap gap-2 mt-3 items-center">
           <span className="chip">מקום ברשימה: {playerListRank(s)}</span>
-          {me.committee && <span className="chip chip-gold">יו״ר {me.committee}</span>}
+          {(me.committee || me.position) && <span className="chip chip-gold">{currentPosition(s)?.name ?? `יו״ר ${me.committee}`}</span>}
           <ActionButton id="committee_work" params={{ domain: me.mainDomain }} className="btn btn-sm">📑 עבודת ועדה</ActionButton>
           <ActionButton id="ask_position" className="btn btn-sm">🙋 לבקש תפקיד</ActionButton>
         </div>

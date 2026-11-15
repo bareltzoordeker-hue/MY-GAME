@@ -1780,3 +1780,55 @@ describe('step 6: the actions guide', () => {
     expect(GUIDE_FEATURES.length).toBeGreaterThan(5);
   });
 });
+
+describe('MK positions: offers, bargaining and actions', () => {
+  it('a member who asks for a position gets offers by expertise, can take one, and it opens actions', async () => {
+    const { resolveInbox } = await import('./inbox');
+    const { buildOffers, currentPosition, positionActionSpecs, listPositions } = await import('./positions');
+    const s = createGame(cfg('mk'));
+    s.government.caretaker = false;
+    const pl = s.politicians[s.player.politicianId];
+    pl.power = 60; pl.loyalty = 70; s.player.reputation = 60; pl.expertise.health = 90;
+    s.parties[pl.partyId].leaderId = Object.values(s.politicians).find((p) => p.partyId === pl.partyId && !p.isPlayer)!.id;
+    s.politicians[s.parties[pl.partyId].leaderId].loyalty = 80;
+    // the offers follow the expertise: a health expert is offered health first, not always the finance committee
+    const { offers } = buildOffers(s);
+    expect(offers.length).toBeGreaterThan(0);
+    expect(offers.some((o) => o.domain === 'health')).toBe(true);
+    expect(listPositions(s).length).toBeGreaterThan(10);
+    const r = performAction(s, 'ask_position', {});
+    const item = r.state.inbox.find((i) => i.kind === 'pos_offer')!;
+    expect(item).toBeTruthy();
+    expect(checkAction(r.state, 'ask_position', {})).not.toBeNull(); // one offer at a time
+    const taken = resolveInbox(r.state, item.id, 'take_0').state;
+    const cur = currentPosition(taken)!;
+    expect(cur).toBeTruthy();
+    const specs = positionActionSpecs(taken);
+    expect(specs.length).toBeGreaterThan(0);
+    // run the first available action; it costs capital and has a cooldown
+    taken.player.politicalCapital = 50; taken.turn += 1;
+    const id = specs[0].id;
+    const done = performAction(taken, 'position_action', { actionId: id });
+    expect(done.reaction).not.toBeNull();
+    // declining does nothing
+    const r2 = performAction(createGame(cfg('mk')), 'ask_position', {});
+    expect(r2.reaction).not.toBeNull();
+  });
+  it('bargaining either wins the bigger role or keeps the original offers', async () => {
+    const { resolveInbox } = await import('./inbox');
+    let won = 0, lost = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = createGame({ ...cfg('mk'), seed } as ReturnType<typeof cfg>);
+      s.government.caretaker = false; s.player.politicalCapital = 50;
+      const pl = s.politicians[s.player.politicianId];
+      pl.power = 48; pl.loyalty = 70; s.player.reputation = 55; pl.expertise.finance = 40; pl.expertise.health = 70;
+      const lid = s.parties[pl.partyId].leaderId; s.politicians[lid].loyalty = 85;
+      const r = performAction(s, 'ask_position', {});
+      const it = r.state.inbox.find((i) => i.kind === 'pos_offer');
+      if (!it || !it.options.some((o) => o.id === 'counter')) continue;
+      const out = resolveInbox(r.state, it.id, 'counter').state;
+      if (out.politicians[out.player.politicianId].position) won++; else { lost++; expect(out.inbox.some((i) => i.kind === 'pos_offer')).toBe(true); }
+    }
+    expect(won + lost).toBeGreaterThan(0);
+  });
+});

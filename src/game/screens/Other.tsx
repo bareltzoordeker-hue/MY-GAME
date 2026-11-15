@@ -17,6 +17,7 @@ import type { Domain } from '../../types/game';
 import { resetTutorial } from '../components/Tutorial';
 import { DecideButton } from '../components/Overlay';
 import { RacePanel } from '../components/RacePanel';
+import { PositionPanel } from '../components/PositionPanel';
 import { Caricature, ADVISOR_SPEC } from '../../shared/components/Caricature';
 import { ActionButton, Empty, Explain, Meter, ScreenHeader, Section, Tabs } from '../components/ui';
 import { MinistryFilter, matchesQuery } from '../components/MinistryFilter';
@@ -215,6 +216,7 @@ export function CareerScreen() {
           </div>
         </Section>
         <RacePanel s={s} />
+        <PositionPanel s={s} />
         <Section title="להתקדם" icon="🪜">
           <div className="flex flex-wrap gap-2">
             <ActionButton id="support_leader" className="btn btn-sm">🙌 גיבוי למנהיג</ActionButton>

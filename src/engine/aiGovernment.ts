@@ -130,7 +130,7 @@ export function simulateAIGovernment(s: GameState): void {
     }
   }
   // committee chair for promising MKs
-  if (s.player.role === 'mk' && !me.committee && me.power >= 30 && s.player.reputation >= 40 && chance(s, 0.15)) {
+  if (s.player.role === 'mk' && !me.committee && !me.position && me.power >= 30 && s.player.reputation >= 40 && chance(s, 0.15)) {
     me.committee = pick(s, ['ועדת הכספים', 'ועדת החינוך', 'ועדת הכלכלה', 'ועדת החוץ והביטחון', 'ועדת הפנים']);
     me.power = clamp(me.power + 8);
     addNews(s, `${me.name} מונה ליו״ר ${me.committee}`, 'good', '🪧');

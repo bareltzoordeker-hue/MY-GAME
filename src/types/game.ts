@@ -163,6 +163,8 @@ export interface Politician {
   partyId: string;
   ministryId: string | null;
   committee: string | null;
+  /** the position held in the Knesseton (see data/positions.ts) */
+  position?: string;
   mainDomain: Domain;
   expertise: Partial<Record<Domain, number>>; // 0..100
   power: number; // 0..100

@@ -40,6 +40,7 @@ import { allyHurt } from './alliances';
 import { mergeParties, partyRelation, shiftPartyRelation } from './relations';
 import { SECTORS, TRADE_BASE, exportDrive, industryAid, tariff, tradeDeal, tradeState, type TradeResult } from './trade';
 import { FOREIGN_BY_ID, foreignValue, changeAmbassador, hasAmbassador, hasPact, signAgreement, statement, summonAmbassador, unCoalition, visitCountry, type ForeignResult } from './foreign';
+import { positionActionSpecs, positionCooldownKey, requestPosition, runPositionAction } from './positions';
 import { buildAfterAction, evaluatePlan, planCabinetVote, planFromParams } from './strikePlan';
 import { RACE_MOVES, raceMove, raceMoveBlocked, startRace, type RaceMove } from './leadership';
 import { getCapabilities, isEconomyMinister, isForeignMinister, isPM, isPartyLeader, lawAllowed, isSpeaker, playerMinistry } from './roles';
@@ -940,29 +941,25 @@ def({
 def({
   id: 'ask_position', title: 'בקשת תפקיד', icon: '🙋', category: 'career', level: 'simple', capital: 3, cooldown: 2,
   description: 'פנייה למנהיג בבקשה לתפקיד. מצליחה אם הוא סומך עליך (נאמנות 58+), יש לך כוח (32+) ומוניטין (40+).',
-  unavailable: (s) => (s.player.role !== 'mk' ? 'כבר יש לך תפקיד' : isPartyLeader(s) ? 'אתה המנהיג' : null),
-  run: (s) => {
-    const leader = s.politicians[s.parties[s.player.partyId].leaderId];
-    const pl = me(s);
-    const inGov = s.government.coalition.includes(pl.partyId);
-    const ok = leader.loyalty > 58 && pl.power > 32 && s.player.reputation > 40;
-    if (!ok) {
-      leader.loyalty = clamp(leader.loyalty - 3);
-      return { title: 'הבקשה נדחתה', status: 'rejected', people: [{ icon: '🤨', label: leader.name, text: 'עוד לא הגיע הזמן. תוכיח את עצמך בעבודה.', tone: 'bad' }] };
-    }
-    if (inGov) {
-      const free = s.government.ministries.filter((m) => m.agreementPartyId === pl.partyId && (!m.ministerId || m.ministerId === s.government.pmId));
-      const target = free[0];
-      if (target) {
-        assignMinister(s, target.id, pl.id);
-        setRole(s, 'minister', `מונה ל${target.name}`);
-        return { title: `מונית ל${target.name}`, status: 'approved' };
-      }
-    }
-    pl.committee = 'ועדת הכספים';
-    pl.power = clamp(pl.power + 8);
-    s.career.memorable.push('מונה ליו״ר ועדת הכספים');
-    return { title: 'קיבלת ראשות ועדה', status: 'approved', subtitle: 'ועדת הכספים' };
+  unavailable: (s) => (s.player.role !== 'mk' ? 'כבר יש לך תפקיד' : isPartyLeader(s) ? 'אתה המנהיג' : s.inbox.some((i) => i.kind === 'pos_offer') ? 'יש הצעת תפקיד שממתינה לתשובתך' : null),
+  run: (s) => requestPosition(s),
+});
+
+def({
+  id: 'position_action', title: 'פעולת תפקיד בכנסטון', icon: '🪧', category: 'career', level: 'simple',
+  description: 'פעולה שנפתחת בזכות התפקיד שלך בכנסטון: יו״ר או חבר ועדה, שוט, סגן יו״ר הכנסטון או סגן שר. הפעולות תלויות בתפקיד ובצד של הבית (קואליציה או אופוזיציה).',
+  capital: (s, p) => positionActionSpecs(s).find((a) => a.id === str(p, 'actionId'))?.capital ?? 1,
+  unavailable: (s, p) => {
+    const spec = positionActionSpecs(s).find((a) => a.id === str(p, 'actionId'));
+    if (!spec) return 'הפעולה לא זמינה בתפקיד הנוכחי';
+    return (s.flags[positionCooldownKey(spec.id)] ?? -99) > s.turn - spec.cooldown ? 'הפעולה כבר בוצעה לאחרונה' : null;
+  },
+  run: (s, p) => {
+    const spec = positionActionSpecs(s).find((a) => a.id === str(p, 'actionId'))!;
+    const r = runPositionAction(s, spec);
+    if (!r.ok) { s.player.politicalCapital += spec.capital; return { title: r.title, subtitle: r.text, status: 'info' }; }
+    s.flags[positionCooldownKey(spec.id)] = s.turn;
+    return { title: r.title, subtitle: r.text, status: 'approved' };
   },
 });
 

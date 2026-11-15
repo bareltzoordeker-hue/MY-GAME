@@ -43,7 +43,7 @@ function positionPower(s: GameState, p: Politician): number {
   const party = s.parties[p.partyId];
   if (party?.leaderId === p.id) return 45 + party.seats * 1.2;
   if (p.ministryId) return p.ministryId === 'finance' || p.ministryId === 'defense' ? 62 : 52;
-  if (p.committee) return 36;
+  if (p.committee || p.position) return 36;
   return 22;
 }
 
