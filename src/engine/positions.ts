@@ -1,5 +1,6 @@
 // Positions for a member of the Knesseton: the leader offers them by expertise and strength, the member can bargain for more,
 // and each position opens its own actions. The coalition and the opposition get different positions.
+import { DILEMMAS, type Dilemma } from '../data/committeeDilemmas';
 import { COMMITTEES, POSITION_ACTIONS, POSITION_POWER, TIER_NEED, type PosKind, type PositionActionSpec } from '../data/positions';
 import { LAW_BY_ID } from '../data/laws';
 import type { Effects, GameState, InboxItem, Politician, Reaction } from '../types/game';
@@ -244,6 +245,37 @@ export function runPositionAction(s: GameState, spec: PositionActionSpec): { tit
     default:
       return { title: 'הפעולה לא מוכרת', text: '', ok: false };
   }
+}
+
+// ------------------------------------------------------------ dilemmas in the committee
+/** Posts a dilemma that fits the player's position. force skips the dice (an action can open a dilemma). */
+export function maybePostDilemma(s: GameState, force = false): boolean {
+  if (s.player.role !== 'mk' || s.inbox.some((i) => i.kind === 'cmt_dilemma')) return false;
+  const cur = currentPosition(s);
+  if (!cur || (!force && !chance(s, 0.4))) return false;
+  const fits = DILEMMAS.filter((d) => (d.whip ? cur.kind === 'whip' : !d.committees || (!!cur.committee && d.committees.includes(cur.committee))));
+  const specific = fits.filter((d) => d.whip || d.committees);
+  const d = pick(s, specific.length && chance(s, 0.7) ? specific : fits);
+  if (!d) return false;
+  addInbox(s, {
+    kind: 'cmt_dilemma', title: d.title, fromId: undefined, expiresTurn: s.turn + 2, text: d.text, payload: { dilemma: d.id },
+    options: [...d.options.map((o, i) => ({ id: `opt_${i}`, label: o.label })), { id: 'skip', label: 'להימנע מהכרעה' }], defaultOptionId: 'skip',
+  });
+  return true;
+}
+
+/** The player's choice in a dilemma. */
+export function resolveDilemma(s: GameState, it: InboxItem, opt: string): Reaction {
+  const d: Dilemma | undefined = DILEMMAS.find((x) => x.id === it.payload.dilemma);
+  const o = d && opt.startsWith('opt_') ? d.options[Number(opt.slice(4))] : undefined;
+  if (!d || !o) return R('נמנעת מהכרעה', 'info', 'הנושא ירד מסדר היום.');
+  const leaderId = s.parties[me(s).partyId].leaderId;
+  const cur = currentPosition(s);
+  const minister = ministerOfCommittee(s, cur?.committee);
+  const loyalty: Record<string, number> = {};
+  for (const [k, v] of Object.entries(o.fx.loyalty ?? {})) { const id = k === 'leader' ? leaderId : k === 'minister' ? minister?.id : k; if (id) loyalty[id] = (loyalty[id] ?? 0) + v; }
+  applyEffects(s, { ...o.fx, loyalty });
+  return R(o.label, 'approved', o.result, d.title);
 }
 
 export const positionCooldownKey = (id: string) => `pos_${id}`;

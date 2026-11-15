@@ -940,3 +940,5 @@
 דוח ביקורת על {} ||| An audit report on {0} ||| تقرير رقابة على {0}
 {} חברי סיעה חזרו לקו. ||| {0} faction members got back in line. ||| عاد {0} من أعضاء الكتلة إلى الصف.
 יוזמה ב{} ||| An initiative in the {0} ||| مبادرة في {0}
+
+{} בדיון עלתה התלבטות: היא מחכה בהחלטות הממתינות. ||| {0} A dilemma came up in the debate: it is waiting in the pending decisions. ||| {0} طُرحت معضلة في النقاش: هي بانتظارك في القرارات المعلقة.

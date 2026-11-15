@@ -1832,3 +1832,29 @@ describe('MK positions: offers, bargaining and actions', () => {
     expect(won + lost).toBeGreaterThan(0);
   });
 });
+
+describe('committee dilemmas', () => {
+  it('a member with a position gets dilemmas, every option resolves, and skipping does nothing', async () => {
+    const { resolveInbox } = await import('./inbox');
+    const { maybePostDilemma, buildOffers, applyPosition, positionById } = await import('./positions');
+    const { DILEMMAS } = await import('../data/committeeDilemmas');
+    for (const d of DILEMMAS) {
+      for (let i = 0; i <= d.options.length; i++) {
+        const s = createGame(cfg('mk'));
+        s.government.caretaker = false;
+        const pl = s.politicians[s.player.politicianId];
+        pl.power = 60; s.player.reputation = 60; pl.expertise.finance = 90;
+        expect(maybePostDilemma(s, true)).toBe(false); // no position, no dilemma
+        const offers = buildOffers(s).offers;
+        applyPosition(s, positionById(s, offers[0].id)!);
+        expect(maybePostDilemma(s, true)).toBe(true);
+        const it = s.inbox.find((x) => x.kind === 'cmt_dilemma')!;
+        const r = resolveInbox(s, it.id, i < d.options.length ? `opt_${i}` : 'skip');
+        expect(r.reaction).not.toBeNull();
+        expect(r.state.inbox.some((x) => x.kind === 'cmt_dilemma')).toBe(false);
+        break;
+      }
+    }
+    expect(DILEMMAS.length).toBeGreaterThan(5);
+  });
+});

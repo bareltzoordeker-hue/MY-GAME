@@ -6,7 +6,7 @@ import { ActionButton, Section } from './ui';
 
 export function PositionPanel({ s }: { s: GameState }) {
   const answer = useGame((x) => x.answerInbox);
-  const offers = s.inbox.filter((i) => i.kind === 'pos_offer');
+  const offers = s.inbox.filter((i) => i.kind === 'pos_offer' || i.kind === 'cmt_dilemma');
   const cur = currentPosition(s);
   const specs = positionActionSpecs(s);
   if (s.player.role !== 'mk' && !cur) return null;

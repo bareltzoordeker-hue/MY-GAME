@@ -40,7 +40,7 @@ import { allyHurt } from './alliances';
 import { mergeParties, partyRelation, shiftPartyRelation } from './relations';
 import { SECTORS, TRADE_BASE, exportDrive, industryAid, tariff, tradeDeal, tradeState, type TradeResult } from './trade';
 import { FOREIGN_BY_ID, foreignValue, changeAmbassador, hasAmbassador, hasPact, signAgreement, statement, summonAmbassador, unCoalition, visitCountry, type ForeignResult } from './foreign';
-import { positionActionSpecs, positionCooldownKey, requestPosition, runPositionAction } from './positions';
+import { maybePostDilemma, positionActionSpecs, positionCooldownKey, requestPosition, runPositionAction } from './positions';
 import { buildAfterAction, evaluatePlan, planCabinetVote, planFromParams } from './strikePlan';
 import { RACE_MOVES, raceMove, raceMoveBlocked, startRace, type RaceMove } from './leadership';
 import { getCapabilities, isEconomyMinister, isForeignMinister, isPM, isPartyLeader, lawAllowed, isSpeaker, playerMinistry } from './roles';
@@ -959,7 +959,8 @@ def({
     const r = runPositionAction(s, spec);
     if (!r.ok) { s.player.politicalCapital += spec.capital; return { title: r.title, subtitle: r.text, status: 'info' }; }
     s.flags[positionCooldownKey(spec.id)] = s.turn;
-    return { title: r.title, subtitle: r.text, status: 'approved' };
+    const dil = chance(s, 0.3) && maybePostDilemma(s, true);
+    return { title: r.title, subtitle: dil ? `${r.text} בדיון עלתה התלבטות: היא מחכה בהחלטות הממתינות.` : r.text, status: 'approved' };
   },
 });
 
