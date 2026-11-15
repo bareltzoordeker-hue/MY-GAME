@@ -3,6 +3,7 @@ import { useGame } from '../store/gameStore';
 import { currentPosition, inCoalition, positionActionSpecs, positionCooldownKey } from '../../engine/positions';
 import type { GameState } from '../../types/game';
 import { ActionButton, Section } from './ui';
+import { IncidentsPanel } from './IncidentsPanel';
 
 export function PositionPanel({ s }: { s: GameState }) {
   const answer = useGame((x) => x.answerInbox);
@@ -11,6 +12,8 @@ export function PositionPanel({ s }: { s: GameState }) {
   const specs = positionActionSpecs(s);
   if (s.player.role !== 'mk' && !cur) return null;
   return (
+    <>
+    <IncidentsPanel s={s} />
     <Section title="תפקיד בכנסטון" icon="🪧">
       {offers.map((it) => (
         <div key={it.id} className="inset mb-3">
@@ -44,5 +47,6 @@ export function PositionPanel({ s }: { s: GameState }) {
         </>
       ) : !offers.length && <div className="text-sm muted">אין לך תפקיד בכנסטון. "🙋 לבקש תפקיד" מביא הצעות מהמנהיג לפי המומחיות והכוח שלך, ואפשר להתמקח על תפקיד גדול יותר.</div>}
     </Section>
+    </>
   );
 }

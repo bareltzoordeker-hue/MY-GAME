@@ -253,6 +253,26 @@ export interface Ministry {
   satire?: boolean;
   agreementPartyId?: string; // coalition agreement says this ministry belongs to party
   origins?: string[]; // original ministry ids (after merges)
+  /** satisfaction with the ministry, 0..100: its service, its minister's expertise and its efficiency, and what happens there */
+  satisfaction?: number;
+  /** budget moved up or down in percent, for the ministries with no national budget line of their own */
+  budgetShift?: number;
+}
+
+/** Something another minister or member did, which the player reads in the news and can answer. */
+export interface Incident {
+  id: string;
+  turn: number;
+  kind: 'budget' | 'good' | 'trouble' | 'statement';
+  actorId: string;
+  ministryId?: string;
+  text: string;
+  /** the change in satisfaction with the ministry */
+  delta?: number;
+  category?: BudgetCategory;
+  amount?: number;
+  shift?: number;
+  resolved: boolean;
 }
 
 export interface Government {
@@ -655,6 +675,8 @@ export interface Alliance {
 }
 
 export interface GameState {
+  /** recent things other ministers and members did (see engine/ministerEvents.ts) */
+  incidents?: Incident[];
   /** which cast the game is played with: the real parties and politicians, or the fictional one */
   cast?: 'real' | 'fictional';
   /** date the career started (for career length) */

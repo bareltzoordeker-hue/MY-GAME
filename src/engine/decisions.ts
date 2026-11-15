@@ -40,6 +40,7 @@ import { allyHurt } from './alliances';
 import { mergeParties, partyRelation, shiftPartyRelation } from './relations';
 import { SECTORS, TRADE_BASE, exportDrive, industryAid, tariff, tradeDeal, tradeState, type TradeResult } from './trade';
 import { FOREIGN_BY_ID, foreignValue, changeAmbassador, hasAmbassador, hasPact, signAgreement, statement, summonAmbassador, unCoalition, visitCountry, type ForeignResult } from './foreign';
+import { incidentBlock, respondToIncident, type IncidentResponse } from './ministerEvents';
 import { maybePostDilemma, positionActionSpecs, positionCooldownKey, requestPosition, runPositionAction } from './positions';
 import { buildAfterAction, evaluatePlan, planCabinetVote, planFromParams } from './strikePlan';
 import { RACE_MOVES, raceMove, raceMoveBlocked, startRace, type RaceMove } from './leadership';
@@ -943,6 +944,18 @@ def({
   description: 'פנייה למנהיג בבקשה לתפקיד. מצליחה אם הוא סומך עליך (נאמנות 58+), יש לך כוח (32+) ומוניטין (40+).',
   unavailable: (s) => (s.player.role !== 'mk' ? 'כבר יש לך תפקיד' : isPartyLeader(s) ? 'אתה המנהיג' : s.inbox.some((i) => i.kind === 'pos_offer') ? 'יש הצעת תפקיד שממתינה לתשובתך' : null),
   run: (s) => requestPosition(s),
+});
+
+def({
+  id: 'incident_response', title: 'תגובה למעשה של שר או חבר כנסטון', icon: '📣', category: 'parliament', level: 'simple',
+  description: 'כשאתה קורא בחדשות שמישהו עשה צרות: יו״ר ועדה מזמן אותו לשימוע, וראש הממשלה מתריע או מבטל את ההחלטה.',
+  capital: (_s, p) => (str(p, 'response') === 'cancel' ? 3 : str(p, 'response') === 'hearing' ? 2 : 1),
+  unavailable: (s, p) => incidentBlock(s, (s.incidents ?? []).find((i) => i.id === str(p, 'incidentId')), str(p, 'response') as IncidentResponse),
+  run: (s, p) => {
+    const inc = (s.incidents ?? []).find((i) => i.id === str(p, 'incidentId'))!;
+    const r = respondToIncident(s, inc, str(p, 'response') as IncidentResponse);
+    return { title: r.title, subtitle: r.text, status: 'approved' };
+  },
 });
 
 def({

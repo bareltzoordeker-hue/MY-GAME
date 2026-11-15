@@ -14,6 +14,7 @@ import { newFiscalYear, processBudgetDeadline, simulateAIGovernment } from './ai
 import { resolveLeadershipRace } from './leadership';
 import { generateMinisterRequests } from './ministerRequests';
 import { maybePostDilemma } from './positions';
+import { generateMinisterNews, ministryTick } from './ministerEvents';
 import { processCommitments } from './coalitionDeals';
 import { advisorTips } from './advisor';
 import { driftRelations } from './relations';
@@ -106,6 +107,8 @@ export function advanceTurn(s0: GameState): GameState {
     resolveLeadershipRace(s);
     generateMinisterRequests(s);
     maybePostDilemma(s);
+    ministryTick(s);
+    generateMinisterNews(s);
   }
   if (events >= 2) generateCrises(s);
   if (isPM(s) && !s.government.caretaker) {

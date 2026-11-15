@@ -1858,3 +1858,54 @@ describe('committee dilemmas', () => {
     expect(DILEMMAS.length).toBeGreaterThan(5);
   });
 });
+
+describe('minister events and ministry satisfaction', () => {
+  it('every ministry belongs to a core ministry with a domain that people actually have expertise in', async () => {
+    const { CORE_OF, CORE_IDS } = await import('../data/coreMinistries');
+    const s = createGame(cfg('pm'));
+    const expertise = new Set<string>();
+    for (const p of Object.values(s.politicians)) Object.keys(p.expertise).forEach((k) => expertise.add(k));
+    for (const m of s.government.ministries) {
+      expect(CORE_OF[m.id], m.id).toBeTruthy();
+      expect(expertise.has(m.domain), `${m.id}: ${m.domain}`).toBe(true);
+    }
+    expect(CORE_IDS.length).toBe(16);
+    for (const id of CORE_IDS) expect(s.government.ministries.some((m) => m.id === id), id).toBe(true);
+  });
+  it('ministers do things that reach the news and move satisfaction, and the player can respond', async () => {
+    const { generateMinisterNews, ministryTick, ministrySatisfaction, openIncidents } = await import('./ministerEvents');
+    const s = createGame(cfg('pm'));
+    s.government.caretaker = false;
+    const before = new Map(s.government.ministries.map((m) => [m.id, ministrySatisfaction(m)]));
+    const news0 = s.news.length;
+    for (let i = 0; i < 12; i++) { s.turn += 1; generateMinisterNews(s); ministryTick(s); }
+    expect(s.news.length).toBeGreaterThan(news0);
+    expect(s.incidents!.length).toBeGreaterThan(3);
+    expect(s.government.ministries.some((m) => ministrySatisfaction(m) !== before.get(m.id))).toBe(true);
+    // the prime minister answers an incident
+    s.player.politicalCapital = 50;
+    const inc = openIncidents(s).find((i) => i.kind === 'budget' || i.kind === 'trouble');
+    if (inc) {
+      expect(checkAction(s, 'incident_response', { incidentId: inc.id, response: 'hearing' })).not.toBeNull(); // a PM does not chair a committee
+      const r = performAction(s, 'incident_response', { incidentId: inc.id, response: 'cancel' });
+      expect(r.reaction).not.toBeNull();
+      expect(r.state.incidents!.find((i) => i.id === inc.id)!.resolved).toBe(true);
+    }
+  });
+  it('a committee chair can summon a minister to a hearing', async () => {
+    const { generateMinisterNews, openIncidents } = await import('./ministerEvents');
+    const { buildOffers, applyPosition, positionById } = await import('./positions');
+    const s = createGame(cfg('mk'));
+    s.government.caretaker = false;
+    const pl = s.politicians[s.player.politicianId];
+    pl.power = 80; s.player.reputation = 80; pl.expertise.finance = 95; s.player.politicalCapital = 50;
+    const chair = buildOffers(s).offers.find((o) => o.kind === 'chair');
+    if (!chair) return;
+    applyPosition(s, positionById(s, chair.id)!);
+    for (let i = 0; i < 12 && !openIncidents(s).length; i++) { s.turn += 1; generateMinisterNews(s); }
+    const inc = openIncidents(s)[0];
+    expect(inc).toBeTruthy();
+    expect(checkAction(s, 'incident_response', { incidentId: inc.id, response: 'hearing' })).toBeNull();
+    expect(performAction(s, 'incident_response', { incidentId: inc.id, response: 'hearing' }).reaction).not.toBeNull();
+  });
+});

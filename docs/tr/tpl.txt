@@ -942,3 +942,24 @@
 יוזמה ב{} ||| An initiative in the {0} ||| مبادرة في {0}
 
 {} בדיון עלתה התלבטות: היא מחכה בהחלטות הממתינות. ||| {0} A dilemma came up in the debate: it is waiting in the pending decisions. ||| {0} طُرحت معضلة في النقاش: هي بانتظارك في القرارات المعلقة.
+
+{} {} השיק תוכנית חירום ||| {0} {1} launched an emergency program ||| {0} {1} أطلق خطة طوارئ
+{} {} קידם רפורמה מקצועית ||| {0} {1} advanced a professional reform ||| {0} {1} دفع إصلاحًا مهنيًا
+{} {} חתם על הסכם עבודה עם הוועדים ||| {0} {1} signed a labor agreement with the unions ||| {0} {1} وقّع اتفاق عمل مع النقابات
+{} {} פתח מרכז שירות חדש ||| {0} {1} opened a new service center ||| {0} {1} افتتح مركز خدمات جديدًا
+{} {} מינה מקורבים לתפקידים בכירים ||| {0} {1} appointed cronies to senior positions ||| {0} {1} عيّن مقربين في مناصب عليا
+{} {} נסע לחו״ל על חשבון המשרד ||| {0} {1} traveled abroad at the ministry's expense ||| {0} {1} سافر إلى الخارج على حساب الوزارة
+{} {} העביר כספים לעמותה של בן משפחה ||| {0} {1} transferred funds to a relative's nonprofit ||| {0} {1} حوّل أموالًا إلى جمعية يملكها قريب
+{} {} עקף את עמדת המנכ״ל והתעלם מהיועצים ||| {0} {1} bypassed the director-general and ignored the advisers ||| {0} {1} تجاوز موقف المدير العام وتجاهل المستشارين
+{} {} אמר בראיון שהמדינה "לא צריכה מדיניות" בתחום ||| {0} {1} said in an interview that the country "does not need a policy" in the field ||| {0} {1} قال في مقابلة إن الدولة "لا تحتاج إلى سياسة" في المجال
+{} {} תקף את המקצוענים ודרש לבטל את הדוחות ||| {0} {1} attacked the professionals and demanded to scrap the reports ||| {0} {1} هاجم المهنيين وطالب بإلغاء التقارير
+{} {} האשים בדיון בוועדה את כל הנוכחים בלי לפרט ||| {0} {1} blamed everyone present in a committee debate without giving details ||| {0} {1} اتهم جميع الحاضرين في نقاش اللجنة دون تفصيل
+{} {} הציע ברצינות להעביר את הדיון לשעה שלוש לפנות בוקר ||| {0} {1} seriously proposed moving the debate to three in the morning ||| {0} {1} اقترح بجدية نقل النقاش إلى الثالثة فجرًا
+{} {} את התקציב של {} ב-{}% ||| {0} {1} the budget of {2} by {3}% ||| {0} {1} ميزانية {2} بنسبة {3}%
+{} הודה בשימוע שטעה ||| {0} admitted at the hearing that they were wrong ||| اعترف {0} في جلسة الاستماع بأنه أخطأ
+{} נאלץ להסביר את עצמו, ונסוג בחלקו. ||| {0} had to explain themselves, and partly backed down. ||| اضطر {0} إلى تبرير نفسه وتراجع جزئيًا.
+{} התעקש על שלו, אבל הנושא עלה לכותרות. ||| {0} insisted, but the issue made the headlines. ||| أصرّ {0} على موقفه لكن الموضوع تصدر العناوين.
+{} קיבל התראה מראש הממשלה, והדברים נרגעו מעט. ||| {0} received a warning from the prime minister, and things calmed down a little. ||| تلقى {0} إنذارًا من رئيس الحكومة وهدأت الأمور قليلًا.
+ראש הממשלה ביטל את ההחלטה: {} ||| The prime minister reversed the decision: {0} ||| رئيس الحكومة ألغى القرار: {0}
+המשרד שייך ל{}: התקציב והשירות משותפים. ||| The ministry belongs to the {0}: the budget and the service are shared. ||| الوزارة تتبع {0}: الميزانية والخدمة مشتركتان.
+שינוי תקציב במשרד: {}{}% ||| Budget change in the ministry: {0}{1}% ||| تغيير الميزانية في الوزارة: {0}{1}%

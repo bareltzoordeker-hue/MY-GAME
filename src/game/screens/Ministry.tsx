@@ -8,6 +8,7 @@ import { isPM, isSpeaker, playerMinistry } from '../../engine/roles';
 import { SpeakerPanel } from '../components/SpeakerPanel';
 import { MinistryFilter, matchesQuery } from '../components/MinistryFilter';
 import { fundingRatio } from '../../engine/services';
+import { coreMinistry, ministrySatisfaction } from '../../engine/ministerEvents';
 import type { GameState, Ministry } from '../../types/game';
 import { deficitPct, debtPct } from '../../utils';
 import { ActionButton, Empty, Explain, Meter, PolName, ScreenHeader, Section } from '../components/ui';
@@ -99,6 +100,12 @@ export function MinistryScreen() {
             <div className="inset"><div className="label">תקציב</div><b className="num">₪{budget.toFixed(1)}B</b></div>
             <div className="inset"><div className="label flex gap-1 justify-center">יעילות<Explain k="efficiency" /></div><b className="num">{m.efficiency.toFixed(0)}</b></div>
             <div className="inset"><div className="label">ביורוקרטיה</div><b className="num">{m.bureaucracy.toFixed(0)}</b></div>
+          </div>
+          <div className="mt-3">
+            <div className="flex justify-between text-xs"><span className="flex gap-1 items-center">שביעות רצון מהמשרד</span><b>{ministrySatisfaction(m).toFixed(0)}</b></div>
+            <Meter value={ministrySatisfaction(m)} />
+            {coreMinistry(s, m).id !== m.id && <div className="text-[11px] muted mt-1">{`המשרד שייך ל${coreMinistry(s, m).name}: התקציב והשירות משותפים.`}</div>}
+            {m.budgetShift ? <div className="text-[11px] muted mt-1">{`שינוי תקציב במשרד: ${m.budgetShift > 0 ? '+' : ''}${m.budgetShift.toFixed(0)}%`}</div> : null}
           </div>
           {m.services.map((id) => (
             <div key={id} className="mt-3">
