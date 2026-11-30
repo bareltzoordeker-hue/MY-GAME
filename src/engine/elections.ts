@@ -1,3 +1,4 @@
+import { expertiseIn } from './expertise';
 import { LAW_BY_ID } from '../data/laws';
 import { CATEGORY_BY_ID, DIFFICULTIES, MAJORITY, TERM_TURNS } from '../data/world';
 import { addDays, addMonths, daysBetween, dayNumber, electionDate, turnsUntilElection } from './calendar';
@@ -286,7 +287,7 @@ export function installGovernment(s: GameState, pmId: string, coalition: string[
     const leaderLoyalty = leader ? 100 : s.politicians[s.parties[me.partyId].leaderId]?.loyalty ?? 50;
     const score = me.power + s.player.reputation * 0.4 + leaderLoyalty * 0.3 + (s.player.role === 'minister' ? 15 : 0);
     if (partyMins.length && (leader || rand(s) < clamp((score - 55) / 50, 0.05, 0.9))) {
-      const best = [...partyMins].sort((a, b) => (me.expertise[b.domain] ?? 20) - (me.expertise[a.domain] ?? 20))[0];
+      const best = [...partyMins].sort((a, b) => expertiseIn(me, b.domain) - expertiseIn(me, a.domain))[0];
       assignMinister(s, best.id, me.id);
     }
   }
@@ -539,7 +540,7 @@ export function proposeAssignments(s: GameState, partyId: string, ministryIds: s
   }
   for (const mid of order) {
     const domain = s.government.ministries.find((m) => m.id === mid)?.domain;
-    const score = (p: Politician) => (domain ? p.expertise[domain] ?? 20 : 20) + p.power * 0.4;
+    const score = (p: Politician) => (domain ? expertiseIn(p, domain) : 20) + p.power * 0.4;
     const free = pool.filter((p) => !taken.has(p.id));
     const best = [...(free.length ? free : pool)].sort((a, b) => score(b) - score(a))[0];
     out[mid] = best.id;

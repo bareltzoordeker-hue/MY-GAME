@@ -1,3 +1,4 @@
+import { expertiseIn } from './expertise';
 import { MAJORITY } from '../data/world';
 import { NEW_MINISTRY_TEMPLATES } from '../data/ministries';
 import { chance } from './rng';
@@ -17,6 +18,8 @@ export function ministerCandidates(s: GameState): Politician[] {
 export function assignMinister(s: GameState, ministryId: string, politicianId: string | null): void {
   const m = getMinistry(s, ministryId);
   if (!m) return;
+  // a new minister gets time: nobody blames him for what he found on the first day
+  if (politicianId && politicianId === s.player.politicianId) s.flags.min_since = s.turn;
   const prevId = m.ministerId;
   m.ministerId = politicianId;
   // a minister may hold several portfolios: ministryId is his main one, the others point at him through ministerId
@@ -36,7 +39,7 @@ export function fillVacancies(s: GameState, preferAI: boolean): void {
     if (preferAI) {
       const party = m.agreementPartyId && s.government.coalition.includes(m.agreementPartyId) ? m.agreementPartyId : s.politicians[s.government.pmId]?.partyId;
       const cands = ministerCandidates(s).filter((p) => p.partyId === party && !p.ministryId && !p.isPlayer);
-      cands.sort((a, b) => (b.expertise[m.domain] ?? 20) + b.power * 0.4 - ((a.expertise[m.domain] ?? 20) + a.power * 0.4));
+      cands.sort((a, b) => expertiseIn(b, m.domain) + b.power * 0.4 - (expertiseIn(a, m.domain) + a.power * 0.4));
       if (cands[0]) { assignMinister(s, m.id, cands[0].id); continue; }
     }
     m.ministerId = s.government.pmId;
@@ -141,7 +144,7 @@ export function simulateGovernment(s: GameState): void {
   // ministry efficiency drifts with minister competence
   for (const m of g.ministries) {
     const min = ministerOf(s, m);
-    const skill = min ? min.expertise[m.domain] ?? 20 : 30;
+    const skill = min ? expertiseIn(min, m.domain) : 30;
     m.efficiency = clamp(lerp(m.efficiency, 35 + skill * 0.35 - (m.bureaucracy - 50) * 0.2, 0.05));
   }
 }

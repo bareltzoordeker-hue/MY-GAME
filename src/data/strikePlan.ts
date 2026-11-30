@@ -40,6 +40,7 @@ export const FRONT_TARGETS: Record<FrontId, TargetDef[]> = {
     { id: 'tunnels', name: 'מנהרות תקיפה', icon: '🕳️', ops: ['ground_raid', 'wide_ground'], value: 1.3, collateral: 0.3, intel: 55 },
     { id: 'command', name: 'מפקדות ומרכזי שליטה', icon: '🏢', ops: ['targeted_strike', 'air_campaign'], value: 1.1, collateral: 0.6, intel: 68 },
     { id: 'leaders', name: 'בכירי הארגון', icon: '🎯', ops: ['targeted_strike', 'special_op'], value: 1.2, collateral: 0.4, intel: 50 },
+    { id: 'sea', name: 'נמל עזה וצירי הברחה בים', icon: '⚓', ops: ['naval_blockade'], value: 0.9, collateral: 0.1, intel: 66 },
     CYBER,
   ],
   lebanon: [
@@ -47,6 +48,7 @@ export const FRONT_TARGETS: Record<FrontId, TargetDef[]> = {
     { id: 'radwan', name: 'כוח רדואן ותשתיות בגבול', icon: '🪖', ops: ['ground_raid', 'wide_ground', 'air_campaign'], value: 1.1, collateral: 0.4, intel: 58 },
     { id: 'supply', name: 'צירי הברחה ואספקה', icon: '🚚', ops: ['targeted_strike', 'air_campaign'], value: 0.9, collateral: 0.2, intel: 66 },
     { id: 'leaders', name: 'בכירי חיזבאללה', icon: '🎯', ops: ['targeted_strike', 'special_op'], value: 1.2, collateral: 0.5, intel: 48 },
+    { id: 'sea', name: 'ספינות הברחה ונמלי החוף', icon: '⚓', ops: ['naval_blockade'], value: 0.9, collateral: 0.1, intel: 64 },
     CYBER,
   ],
   iran: [

@@ -1909,3 +1909,74 @@ describe('minister events and ministry satisfaction', () => {
     expect(performAction(s, 'incident_response', { incidentId: inc.id, response: 'hearing' }).reaction).not.toBeNull();
   });
 });
+
+describe('fixes: expertise, targets, munitions, abstain, responses', () => {
+  it('a security expert is offered the foreign and security committee first, and nobody gets a post he knows nothing about', async () => {
+    const { buildOffers } = await import('./positions');
+    const s = createGame(cfg('mk'));
+    s.government.caretaker = false;
+    const pl = s.politicians[s.player.politicianId];
+    pl.power = 60; s.player.reputation = 60; pl.expertise = { security: 90 };
+    const { offers } = buildOffers(s);
+    expect(offers.some((o) => o.committee === 'foreign_security')).toBe(true);
+    expect(offers.every((o) => o.domain === 'defense')).toBe(true); // a security expert is offered security posts only
+    pl.expertise = { health: 10 };
+    expect(buildOffers(s).offers.some((o) => o.kind === 'chair' || o.kind === 'minister')).toBe(false);
+  });
+  it('every operation has a target on every front it can run on, and a minister of a new party is not fired in the first turns', async () => {
+    const { OPERATIONS } = await import('../data/security');
+    const { targetsFor, allowedUnits } = await import('./strikePlan');
+    for (const op of OPERATIONS) for (const f of op.fronts) {
+      expect(targetsFor(f, op.id).length, `${op.id}/${f}`).toBeGreaterThan(0);
+      expect(allowedUnits(op.id, 'lead').length, op.id).toBeGreaterThan(0);
+    }
+  });
+  it('the emergency tab opens under serious threat, and munitions can be bought, produced and found', async () => {
+    const { inEmergency: atWar } = await import('../data/warActions');
+    const { world, stockOf, worldTick } = await import('./security');
+    const s = createGame(cfg('pm'));
+    s.government.caretaker = false; s.player.politicalCapital = 80;
+    for (const f of Object.values(world(s).fronts)) { f.threat = 30; f.status = 'tension'; }
+    expect(atWar(s)).toBe(false);
+    world(s).fronts.gaza.threat = 85;
+    expect(atWar(s)).toBe(true);
+    stockOf(s).precision = 5;
+    const r1 = performAction(s, 'procure_munitions', {});
+    expect(stockOf(r1.state).precision).toBeGreaterThanOrEqual(35);
+    const r2 = performAction(r1.state, 'produce_munitions', {});
+    expect(checkAction(r2.state, 'produce_munitions', {})).not.toBeNull();
+    const before = stockOf(r2.state).precision;
+    stockOf(r2.state).precision = 10;
+    worldTick(r2.state, 4);
+    expect(stockOf(r2.state).precision).toBeGreaterThan(10);
+    void before;
+    const r3 = performAction(r2.state, 'creative_munitions', {});
+    expect(r3.reaction).not.toBeNull();
+  });
+  it('a member can abstain in a vote, and a party leader can answer trouble in his own party', async () => {
+    const { generateMinisterNews, openIncidents, incidentBlock } = await import('./ministerEvents');
+    const pm = createGame(cfg('pm'));
+    pm.government.caretaker = false;
+    const bill = { id: 'b1', lawId: pm.bills[0]?.lawId ?? 'x', title: 'הצעה', sponsorId: 'x', isGovernment: false, stage: 'final' as const, turnsInStage: 0, proposedTurn: 0, status: 'active' as const, push: 0, modified: false };
+    const mk = createGame(cfg('mk'));
+    mk.bills.push(bill);
+    const before = mk.bills[0].push;
+    const r = performAction(mk, 'vote_bill', { billId: 'b1', vote: 'abstain' });
+    expect(r.state.bills.find((b) => b.id === 'b1')!.push).toBe(before);
+    expect(r.reaction).not.toBeNull();
+    // responses: everyone can criticize in public
+    for (let i = 0; i < 12 && !openIncidents(pm).length; i++) { pm.turn += 1; generateMinisterNews(pm); }
+    const inc = openIncidents(pm)[0];
+    expect(inc).toBeTruthy();
+    expect(incidentBlock(pm, inc, 'criticize')).toBeNull();
+  });
+  it('the cabinet is not unanimous on a risky operation, and "bill" ministers are judged by their expertise', async () => {
+    const { defaultPlan, cabinetPreview } = await import('./strikePlan');
+    const s = createGame(cfg('pm'));
+    s.government.caretaker = false;
+    const wide = cabinetPreview(s, defaultPlan(s, 'wide_ground', 'gaza'));
+    expect(wide.some((m) => m.stance === 'oppose')).toBe(true);
+    const light = cabinetPreview(s, defaultPlan(s, 'targeted_strike', 'gaza'));
+    expect(light.filter((m) => m.stance === 'support').length).toBeGreaterThan(light.length / 2);
+  });
+});

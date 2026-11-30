@@ -12,6 +12,10 @@ import type { MinistryActionSpec } from './ministryActions';
 export const atWar = (s: GameState): boolean =>
   s.crises.some((c) => c.defId === 'war') || Object.values(s.world?.fronts ?? {}).some((f) => f.status === 'fighting');
 
+/** The emergency actions of the ministries also open under a serious security situation, even before a war is declared. */
+export const inEmergency = (s: GameState): boolean =>
+  atWar(s) || Object.values(s.world?.fronts ?? {}).some((f) => f.threat >= 80) || Object.values(s.world?.fronts ?? {}).filter((f) => f.threat >= 65).length >= 2;
+
 const W = (id: string, icon: string, title: string, desc: string, capital: number, effects: Effects | ((s: GameState, m?: Ministry) => Effects), more: Partial<MinistryActionSpec> = {}): MinistryActionSpec => ({
   cat: 'war', id: `war_${id}`, icon, title, desc, capital, cooldown: 2, effects: typeof effects === 'function' ? effects : () => effects, ...more,
 });

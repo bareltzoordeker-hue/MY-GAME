@@ -5,6 +5,7 @@ import { INTERNAL_OPTIONS } from '../data/internalSecurity';
 import { PROJECTS } from '../data/projects';
 import { FRONTS, OPERATIONS, OPERATION_BY_ID, type FrontId } from '../data/security';
 import type { GameState, InboxItem, Politician, Reaction } from '../types/game';
+import { expertiseIn } from './expertise';
 import { clamp, deficitPct } from '../utils';
 import { addInbox } from './characters';
 import { addNews, applyEffects, logEvent, remember } from './effects';
@@ -24,7 +25,7 @@ const ministerOf = (s: GameState, ministryId: string): Politician | undefined =>
   const p = m?.ministerId ? s.politicians[m.ministerId] : undefined;
   return p && p.active && !p.isPlayer && p.id !== s.government.pmId ? p : undefined;
 };
-const exp = (p: Politician, domain: 'defense' | 'security' | 'foreign' | 'economy') => p.expertise[domain] ?? 20;
+const exp = (p: Politician, domain: 'defense' | 'security' | 'foreign' | 'economy') => expertiseIn(p, domain);
 const level = (e: number) => (e >= 75 ? 'גבוהה' : e >= 50 ? 'טובה' : e >= 30 ? 'בינונית' : 'נמוכה');
 
 /** A skilled minister improves things a little every turn; a weak one makes them worse. */

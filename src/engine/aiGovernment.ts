@@ -1,4 +1,6 @@
 // AI-run government for when the player is not the PM.
+import { applyPosition, buildOffers } from './positions';
+import { expertiseIn } from './expertise';
 import { CATEGORIES, MAJORITY } from '../data/world';
 import { PROJECTS } from '../data/projects';
 import { LAW_BY_ID } from '../data/laws';
@@ -89,14 +91,15 @@ export function simulateAIGovernment(s: GameState): void {
   // ---- the player's career inside an AI government ----
   const pmTrust = pm.loyalty; // pm's attitude toward the player
   // a minister is never fired without a warning: first the PM loses patience in public, and only a turn or more later, if nothing changed, does he fire
-  if (s.player.role === 'minister') {
+  if (s.player.role === 'minister' && s.turn - (s.flags.min_since ?? -99) < 4) pm.loyalty = Math.max(pm.loyalty, 40); // the first turns in a ministry: time to learn it
+  if (s.player.role === 'minister' && s.turn - (s.flags.min_since ?? -99) >= 4) {
     const min = s.government.ministries.find((m) => m.ministerId === me.id);
     const warned = s.flags.pm_warned;
     if (min && pmTrust < 30 && (warned === undefined || warned < s.turn - 6)) {
       s.flags.pm_warned = s.turn;
       addNews(s, `${pm.name} מאבד סבלנות כלפי ${me.name}: "אם זה ימשיך, ${min.name} יעבור למישהו אחר"`, 'bad', '⚠️');
       logEvent(s, '⚠️', `ראש הממשלה מאבד אמון בך. כדאי לשפר את היחסים לפני שתפוטר`, 3, 'bad', 'career');
-    } else if (min && pmTrust < 15 && warned !== undefined && warned < s.turn && warned >= s.turn - 8 && chance(s, 0.2)) {
+    } else if (min && pmTrust < 15 && warned !== undefined && warned <= s.turn - 2 && warned >= s.turn - 8 && chance(s, 0.2)) {
       min.ministerId = null;
       me.ministryId = null;
       s.flags.fired_turn = s.turn;
@@ -113,12 +116,9 @@ export function simulateAIGovernment(s: GameState): void {
     const trust = (leader?.loyalty ?? 50) * 0.6 + pmTrust * 0.4;
     if (trust > 52 && chance(s, 0.3)) {
       const mins = s.government.ministries.filter((m) => m.agreementPartyId === me.partyId || m.satire);
-      const weakest = mins.sort((a, b) => {
-        const pa = a.ministerId ? s.politicians[a.ministerId]?.power ?? 0 : 0;
-        const pb = b.ministerId ? s.politicians[b.ministerId]?.power ?? 0 : 0;
-        return pa - pb;
-      })[0];
-      if (weakest) {
+      // the ministry that fits the member's expertise best, and only if he knows the field
+      const weakest = mins.sort((a, b) => expertiseIn(me, b.domain) - expertiseIn(me, a.domain))[0];
+      if (weakest && expertiseIn(me, weakest.domain) >= 45) {
         s.flags.offer_cd = s.turn + 12;
         addInbox(s, {
           kind: 'promotion_offer', title: `הצעה: ${weakest.name}`, fromId: pm.id, expiresTurn: s.turn + 2,
@@ -129,13 +129,10 @@ export function simulateAIGovernment(s: GameState): void {
       }
     }
   }
-  // committee chair for promising MKs
+  // a promising member is offered the chairmanship that fits his expertise
   if (s.player.role === 'mk' && !me.committee && !me.position && me.power >= 30 && s.player.reputation >= 40 && chance(s, 0.15)) {
-    me.committee = pick(s, ['ועדת הכספים', 'ועדת החינוך', 'ועדת הכלכלה', 'ועדת החוץ והביטחון', 'ועדת הפנים']);
-    me.power = clamp(me.power + 8);
-    addNews(s, `${me.name} מונה ליו״ר ${me.committee}`, 'good', '🪧');
-    logEvent(s, '🪧', `מונית ליו״ר ${me.committee}`, 3, 'good', 'career');
-    s.career.memorable.push(`מונה ליו״ר ${me.committee}`);
+    const chair = buildOffers(s).offers.find((o) => o.kind === 'chair');
+    if (chair) applyPosition(s, chair);
   }
 }
 

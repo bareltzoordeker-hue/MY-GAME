@@ -1,3 +1,4 @@
+import { expertiseIn } from './expertise';
 import { CATEGORIES, SERVICES } from '../data/world';
 import type { GameState, Ministry, ServiceId } from '../types/game';
 import { clamp, lerp, sum } from '../utils';
@@ -17,7 +18,7 @@ export function ministerSkill(s: GameState, m: Ministry | undefined): number {
   if (!m || !m.ministerId) return 35;
   const p = s.politicians[m.ministerId];
   if (!p) return 35;
-  return p.expertise[m.domain] ?? 20;
+  return expertiseIn(p, m.domain);
 }
 
 /** Quality the service is converging to, explained. */

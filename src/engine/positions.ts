@@ -9,6 +9,7 @@ import { addInbox } from './characters';
 import { setRole } from './career';
 import { addNews, applyEffects, logEvent } from './effects';
 import { assignMinister } from './government';
+import { expertiseIn } from './expertise';
 import { chance, pick } from './rng';
 import { world } from './security';
 
@@ -53,32 +54,37 @@ export const currentPosition = (s: GameState): PositionDef | undefined => {
   return id === 'whip' ? { id, kind: 'whip', name: 'שוט', icon: '📏', tier: 2 } : id === 'deputy_speaker' ? { id, kind: 'deputy_speaker', name: 'סגן יו״ר הכנסטון', icon: '🔨', tier: 2 } : undefined;
 };
 
-/** How strong the member is for a position: expertise in the field, strength, reputation and loyalty. */
+/** How strong the member is for a position: mostly expertise in the field, then strength and reputation. */
 export function merit(s: GameState, p: PositionDef): number {
   const pl = me(s);
-  const exp = p.domain ? (pl.expertise[p.domain as keyof typeof pl.expertise] ?? 20) : 40;
-  return p.domain ? 0.5 * exp + 0.3 * pl.power + 0.2 * s.player.reputation : 0.4 * pl.power + 0.3 * s.player.reputation + 0.3 * pl.loyalty;
+  return p.domain ? 0.65 * expertiseIn(pl, p.domain) + 0.2 * pl.power + 0.15 * s.player.reputation : 0.4 * pl.power + 0.3 * s.player.reputation + 0.3 * pl.loyalty;
 }
 /** The big committees are worth more. */
 const prestige = (p: PositionDef) => (p.committee === 'finance' ? 2 : p.committee === 'foreign_security' ? 2 : p.committee === 'law' ? 1 : 0);
-const fit = (s: GameState, p: PositionDef) => merit(s, p) - TIER_NEED[p.tier];
+/** The minimum expertise a position in a field needs: nobody chairs a committee or runs a ministry he knows nothing about. */
+const NEED_EXP: Record<string, number> = { chair: 45, minister: 50, deputy_minister: 40, member: 25 };
+function fit(s: GameState, p: PositionDef): number {
+  const base = merit(s, p) - TIER_NEED[p.tier];
+  if (!p.domain) return base;
+  const need = NEED_EXP[p.kind] ?? 0;
+  const exp = expertiseIn(me(s), p.domain);
+  return exp < need ? Math.min(base, -1 - (need - exp) / 4) : base;
+}
 
-/** The leader's offers (up to three) and the one the member could win by bargaining. */
+/** The leader's offers (up to three) and the one the member could win by bargaining. The best match for the member's expertise comes first. */
 export function buildOffers(s: GameState): { offers: PositionDef[]; stretch?: PositionDef } {
   const cur = me(s).position;
   const all = listPositions(s).filter((p) => p.id !== cur);
-  const ok = all.filter((p) => fit(s, p) >= 0).sort((a, b) => b.tier - a.tier || merit(s, b) - merit(s, a));
+  const ok = all.filter((p) => fit(s, p) >= 0).sort((a, b) => merit(s, b) - merit(s, a) || b.tier - a.tier);
   const offers: PositionDef[] = [];
   for (const p of ok) {
     if (offers.length >= 3) break;
-    if (offers.some((o) => o.kind === p.kind && o.committee === p.committee)) continue;
+    if (p.committee && offers.some((o) => o.committee === p.committee)) continue;
+    if (!p.committee && offers.some((o) => o.kind === p.kind)) continue;
     offers.push(p);
   }
-  // a modest, well-matched option is always on the table
-  const member = ok.filter((p) => p.kind === 'member').sort((a, b) => merit(s, b) - merit(s, a))[0];
-  if (member && !offers.includes(member)) { if (offers.length >= 3) offers.pop(); offers.push(member); }
   const top = offers[0]?.tier ?? 0;
-  const stretch = all.filter((p) => fit(s, p) < 0 && fit(s, p) >= -15 && p.tier >= top && p.tier >= 3).sort((a, b) => b.tier - a.tier || prestige(b) - prestige(a) || merit(s, b) - merit(s, a))[0];
+  const stretch = all.filter((p) => fit(s, p) < 0 && fit(s, p) >= -15 && p.tier >= Math.max(3, top)).sort((a, b) => b.tier - a.tier || prestige(b) - prestige(a) || merit(s, b) - merit(s, a))[0];
   return { offers, stretch };
 }
 

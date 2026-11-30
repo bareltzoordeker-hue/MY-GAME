@@ -1,6 +1,7 @@
 // The operations room: plan an operation (target, leading and covering forces, hour, rules of engagement), see the odds and the price,
 // take it to the security cabinet and carry it out.
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useGame } from '../store/gameStore';
 import { OP_PLAN, ROE, ROLE_HINT, ROLE_LABEL, TIMES, type PlanRole, type RoeId, type TimeId } from '../../data/strikePlan';
 import { FRONT_BY_ID, OPERATION_BY_ID, UNIT_BY_ID, type FrontId, type UnitId } from '../../data/security';
@@ -49,7 +50,7 @@ export function OperationPlanner({ s, opId, front, initial, onClose }: { s: Game
   };
   const coverList = allowedUnits(opId, 'cover').filter((u) => u !== plan.lead);
   const setCover = (i: number, v: string) => { const c = [...plan.cover]; if (v) c[i] = v as UnitId; else c.splice(i, 1); setPlan({ ...plan, cover: c.filter(Boolean) }); };
-  return (
+  return createPortal(
     <div className="backdrop">
       <div className="modal modal-wide" role="dialog" aria-label="חמ״ל תכנון מבצע" style={{ maxHeight: '92vh', overflowY: 'auto' }}>
         <div className="p-5 border-b" style={{ borderColor: 'var(--line)' }}>
@@ -155,6 +156,7 @@ export function OperationPlanner({ s, opId, front, initial, onClose }: { s: Game
           <button className="btn btn-danger" disabled={!ev.ok} onClick={() => { act('security_operation', planToParams(plan)); onClose(); }}>{pm ? '🎖️ להורות על ביצוע' : '🎖️ להגיש לאישור ולבצע'}</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -214,7 +214,7 @@ export function ParliamentScreen() {
                     <ActionButton id="push_bill" params={{ billId: b.id }} className="btn btn-sm">📣 גיוס תמיכה</ActionButton>
                     <ActionButton id="soften_bill" params={{ billId: b.id }} className="btn btn-sm">🧈 ריכוך</ActionButton>
                     {isSpeaker(s) && <><ActionButton id="speaker_schedule" params={{ billId: b.id }} className="btn btn-sm btn-blue">📅 קידום בסדר היום</ActionButton><ActionButton id="speaker_fast_track" params={{ billId: b.id }} className="btn btn-sm">⏩ קיצור הליכים</ActionButton><ActionButton id="speaker_delay" params={{ billId: b.id }} className="btn btn-sm">⏸️ עיכוב</ActionButton></>}
-                    {!isPM(s) && <><ActionButton id="vote_bill" params={{ billId: b.id, vote: 'for' }} className="btn btn-sm btn-good">בעד</ActionButton><ActionButton id="vote_bill" params={{ billId: b.id, vote: 'against' }} className="btn btn-sm btn-danger">נגד</ActionButton></>}
+                    {!isPM(s) && <><ActionButton id="vote_bill" params={{ billId: b.id, vote: 'for' }} className="btn btn-sm btn-good">בעד</ActionButton><ActionButton id="vote_bill" params={{ billId: b.id, vote: 'abstain' }} className="btn btn-sm">נמנע</ActionButton><ActionButton id="vote_bill" params={{ billId: b.id, vote: 'against' }} className="btn btn-sm btn-danger">נגד</ActionButton></>}
                   </div>}
                 </div>
               );

@@ -3,7 +3,7 @@ import { useGame } from '../store/gameStore';
 import { ACTION_CATS, type ActionCat } from '../../data/ministryActions';
 import { PROJECTS } from '../../data/projects';
 import { ministryActionSpecs } from '../../engine/decisions';
-import { atWar } from '../../data/warActions';
+import { inEmergency } from '../../data/warActions';
 import { isPM, isSpeaker, playerMinistry } from '../../engine/roles';
 import { SpeakerPanel } from '../components/SpeakerPanel';
 import { MinistryFilter, matchesQuery } from '../components/MinistryFilter';
@@ -40,7 +40,7 @@ function kpis(s: GameState, m: Ministry): { l: string; v: string; good?: boolean
 function MinistryActionsPanel({ m, p }: { m: Ministry; p: { ministryId: string } }) {
   const s = useGame((x) => x.game)!;
   const all = ministryActionSpecs(m, s);
-  const war = atWar(s);
+  const war = inEmergency(s);
   const cats = (Object.keys(ACTION_CATS) as ActionCat[]).filter((c) => all.some((a) => (a.cat ?? 'policy') === c));
   const [tab, setTab] = useState<ActionCat | 'all'>(war ? 'war' : 'all');
   const [q, setQ] = useState('');

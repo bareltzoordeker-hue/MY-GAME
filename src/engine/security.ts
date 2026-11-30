@@ -157,7 +157,7 @@ export function worldTick(s: GameState, months: number): void {
   const vol = DIFFICULTIES[s.difficulty].volatility;
   for (const f of FRONTS) {
     const st = w.fronts[f.id];
-    const rebuild = (st.status === 'ceasefire' ? 0.8 : 1.6) * months * vol * (f.id === 'iran' && s.flags.iran_strike_done ? 0.5 : 1);
+    const rebuild = (st.status === 'ceasefire' ? 0.8 : 1.6) * months * vol * (f.id === 'iran' && s.flags.iran_strike_done ? 0.5 : 1) * clamp(1.15 - st.threat / 110, 0.25, 1);
     st.threat = clamp(st.threat + rebuild - (st.status === 'fighting' ? 3 : 0));
     if (st.status === 'fighting' && chance(s, 0.5)) st.status = 'tension';
     if (st.status === 'ceasefire' && (st.ceasefireUntil ?? Infinity) < s.turn) st.status = 'tension';
@@ -181,6 +181,8 @@ export function worldTick(s: GameState, months: number): void {
   const stk = stockOf(s);
   stk.precision = clamp(stk.precision + 4 * months / 4 * fund);
   stk.interceptors = clamp(stk.interceptors + 5 * months / 4 * fund);
+  // a domestic production line keeps adding stock while it runs
+  if ((s.flags.produce_until ?? -1) >= s.turn) { stk.precision = clamp(stk.precision + 7); stk.interceptors = clamp(stk.interceptors + 3); }
   for (const f of FRONTS) setIntelFresh(s, f.id, intelFreshOf(s, f.id) - 6 * months / 4);
   for (const u of UNITS) w.units[u.id].readiness = clamp(w.units[u.id].readiness + 4 * months / 4 + (s.budget.allocations.defense / s.budget.needs.defense - 1) * 10);
   // channels and relations drift back slowly

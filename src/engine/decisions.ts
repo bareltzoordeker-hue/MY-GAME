@@ -6,7 +6,7 @@ import { N } from './ai/narrative';
 import { LAW_BY_ID } from '../data/laws';
 import { MINISTRY_ACTIONS, type MinistryActionSpec } from '../data/ministryActions';
 import { EXTRA_MINISTRY_ACTIONS, GENERIC_MINISTER_ACTIONS } from '../data/ministryActionsPlus';
-import { WAR_ACTIONS, atWar } from '../data/warActions';
+import { WAR_ACTIONS, inEmergency } from '../data/warActions';
 import { startCrisis } from './crises';
 import { DOMAIN_NAMES } from '../data/ministries';
 import { PROJECT_BY_ID } from '../data/projects';
@@ -30,7 +30,7 @@ import { TOPIC_BY_ID, VENUES, deliverSpeech, type Tone, type Venue } from './spe
 import { CHANNEL_BY_ID, FRONT_BY_ID, OPERATION_BY_ID, UNIT_BY_ID, type ChannelId, type FrontId, type UnitId } from '../data/security';
 import { decisionReactions } from './reactions';
 import { INTERNAL_BY_ID } from '../data/internalSecurity';
-import { canUseInternalSecurity, cabinetVote, confidenceMeasure, executeOperation, mediatedCeasefire, normalization, openChannel, securityRole, transferArea, takeBackArea, unitTraining, world, intelFreshOf, setIntelFresh, type CbmKind } from './security';
+import { canUseInternalSecurity, cabinetVote, confidenceMeasure, executeOperation, mediatedCeasefire, normalization, openChannel, securityRole, transferArea, takeBackArea, unitTraining, world, intelFreshOf, setIntelFresh, stockOf, type CbmKind } from './security';
 import { assignMinister, createMinistry, getMinistry, mergeMinistries, partyLeavesCoalition, removeMinistry } from './government';
 import { ideologyDistance, partyStance, proposeBill, repealLaw, voteBudget } from './parliament';
 import { coalitionSeats, computeShares, seatsFromShares } from './polls';
@@ -113,7 +113,7 @@ export function ministryActionSpecs(m: Ministry, s?: GameState): MinistryActionS
   const war = ids.flatMap((id) => WAR_ACTIONS[id] ?? []);
   // the prime minister holds the purse: he can't "pressure the PM for more budget"
   const generic = GENERIC_MINISTER_ACTIONS.filter((a) => !(s && isPM(s) && a.id === 'gen_pressure_pm'));
-  return [...own, ...(s && !atWar(s) ? [] : war), ...generic];
+  return [...own, ...(s && !inEmergency(s) ? [] : war), ...generic];
 }
 
 /** A minister (not PM) asking for money must get the PM's approval. */
@@ -466,6 +466,18 @@ def({
     const b = s.bills.find((x) => x.id === str(p, 'billId'))!;
     s.flags[`voted_${b.id}`] = s.turn;
     const forIt = str(p, 'vote') === 'for';
+    if (str(p, 'vote') === 'abstain') {
+      const party0 = s.parties[s.player.partyId];
+      const partyFor0 = party0.favoriteLaws.includes(b.lawId) || (b.isGovernment && s.government.coalition.includes(party0.id));
+      const leader0 = s.politicians[party0.leaderId];
+      const people0: ReactionLine[] = [];
+      if (leader0 && !leader0.isPlayer) {
+        if (partyFor0) { leader0.loyalty = clamp(leader0.loyalty - 2); people0.push({ icon: '😐', label: leader0.name, text: 'הימנעות במקום תמיכה. שמתי לב.', tone: 'bad' }); }
+        else people0.push({ icon: '🙂', label: leader0.name, text: 'הימנעות מכובדת. לא תמיד צריך להצביע.', tone: 'good' });
+      }
+      applyEffects(s, { playerReputation: 1 });
+      return { title: `נמנעת בהצבעה על ${b.title}`, people: people0 };
+    }
     b.push = Math.max(-60, Math.min(60, b.push + (forIt ? 4 : -4)));
     const party = s.parties[s.player.partyId];
     const partyFor = party.favoriteLaws.includes(b.lawId) || (b.isGovernment && s.government.coalition.includes(party.id));
@@ -560,7 +572,7 @@ def({
     if (!isPM(s) && m.ministerId !== s.player.politicianId) return 'זה לא המשרד שלך';
     const spec = ministryActionSpecs(m).find((x) => x.id === str(p, 'actionId'));
     if (!spec) return 'פעולה לא קיימת';
-    if (spec.cat === 'war' && !atWar(s)) return 'פעולה זמינה רק בשעת מלחמה';
+    if (spec.cat === 'war' && !inEmergency(s)) return 'פעולה זמינה רק בשעת מלחמה';
     if ((s.player.actionCooldowns[`m_${spec.id}`] ?? 0) > s.turn) return `זמין שוב בעוד ${turnsText(s.player.actionCooldowns[`m_${spec.id}`] - s.turn)}`;
     return null;
   },
@@ -949,7 +961,7 @@ def({
 def({
   id: 'incident_response', title: 'תגובה למעשה של שר או חבר כנסטון', icon: '📣', category: 'parliament', level: 'simple',
   description: 'כשאתה קורא בחדשות שמישהו עשה צרות: יו״ר ועדה מזמן אותו לשימוע, וראש הממשלה מתריע או מבטל את ההחלטה.',
-  capital: (_s, p) => (str(p, 'response') === 'cancel' ? 3 : str(p, 'response') === 'hearing' ? 2 : 1),
+  capital: (_s, p) => ({ cancel: 3, hearing: 2, pressure: 2, demand_removal: 5, warn: 1, talk: 1, criticize: 1 } as Record<string, number>)[str(p, 'response')] ?? 1,
   unavailable: (s, p) => incidentBlock(s, (s.incidents ?? []).find((i) => i.id === str(p, 'incidentId')), str(p, 'response') as IncidentResponse),
   run: (s, p) => {
     const inc = (s.incidents ?? []).find((i) => i.id === str(p, 'incidentId'))!;
@@ -1519,6 +1531,46 @@ def({
     applyDecision(s, { oneOffCost: 0.3 });
     const o = unitTraining(s, str(p, 'unitId') as UnitId);
     return { title: o.title, subtitle: o.text };
+  },
+});
+
+const defenseOnly = (s: GameState) => { const r = securityRole(s); return r !== 'pm' && r !== 'defense' ? 'רק ראש הממשלה ושר הביטחון' : null; };
+
+def({
+  id: 'procure_munitions', title: 'רכש דחוף של תחמושת', icon: '📦', category: 'government', level: 'medium', capital: 3, cooldown: 2,
+  description: 'רכש מהיר מארה״ב ומשותפים אחרים: תחמושת מדויקת +30 ויירוטים +15 (₪1.5 מיליארד). דורש יחסים סבירים עם ארה״ב.',
+  unavailable: (s) => defenseOnly(s) ?? (world(s).relations.usa < 35 ? 'היחסים עם ארה״ב לא מאפשרים רכש דחוף' : null),
+  run: (s) => {
+    const w = world(s);
+    stockOf(s).precision = Math.min(100, stockOf(s).precision + 30);
+    stockOf(s).interceptors = Math.min(100, stockOf(s).interceptors + 15);
+    w.relations.usa = clamp(w.relations.usa - 2);
+    applyDecision(s, { oneOffCost: 1.5 });
+    return { title: 'הרכש הגיע', subtitle: 'תחמושת מדויקת +30 ויירוטים +15. ארה״ב ציפתה לטובה בתמורה.' };
+  },
+});
+
+def({
+  id: 'produce_munitions', title: 'קו ייצור מקומי לתחמושת', icon: '🏭', category: 'government', level: 'medium', capital: 4, cooldown: 6,
+  description: 'מקים קו ייצור מקומי: ב-6 התורות הקרובים התחמושת המדויקת עולה ב-7 והיירוטים ב-3 בכל תור (₪2 מיליארד).',
+  unavailable: (s) => defenseOnly(s) ?? ((s.flags.produce_until ?? -1) >= s.turn ? 'קו הייצור כבר פועל' : null),
+  run: (s) => {
+    s.flags.produce_until = s.turn + 6;
+    applyDecision(s, { oneOffCost: 2, groups: { selfEmployed: 1, periphery: 1 } });
+    return { title: 'קו הייצור הופעל', subtitle: 'המלאי יתחדש בכל תור בששת התורות הקרובים.' };
+  },
+});
+
+def({
+  id: 'creative_munitions', title: 'פתרון יצירתי: רחפנים וארטילריה', icon: '🛠️', category: 'government', level: 'simple', capital: 2, cooldown: 2,
+  description: 'מחליפים חלק מהתחמושת היקרה ברחפנים התקפיים ובאש ארטילרית: תחמושת מדויקת +12 וכשירות התותחנים +5 (₪0.4 מיליארד).',
+  unavailable: (s) => defenseOnly(s),
+  run: (s) => {
+    stockOf(s).precision = Math.min(100, stockOf(s).precision + 12);
+    const w = world(s);
+    w.units.artillery.readiness = clamp(w.units.artillery.readiness + 5);
+    applyDecision(s, { oneOffCost: 0.4 });
+    return { title: 'הפתרון היצירתי עבד', subtitle: 'רחפנים וארטילריה חוסכים תחמושת מדויקת.' };
   },
 });
 

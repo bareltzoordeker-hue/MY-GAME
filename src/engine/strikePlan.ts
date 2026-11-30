@@ -142,11 +142,13 @@ function leanOf(s: GameState, m: Politician, plan: StrikePlan, ev: PlanEval): { 
   const t = ev.target!;
   const time = TIMES[plan.time];
   const roe = ROE[plan.roe];
-  const collateral = t.collateral * time.civ * roe.civ * 0.5 * (1 - Math.max(0, hawk));
-  const casualties = (ev.fallenEst / 20) * 0.3 * (1 - Math.max(0, hawk) * 0.7);
-  const odds = (ev.chance - 0.5) * 0.6;
-  const intl = (ev.intlEst / 12) * 0.25 * (1 - Math.max(0, hawk) * 0.5);
-  const base = hawk * 1.2 + (m.loyalty - 50) / 80 + 0.1;
+  const collateral = t.collateral * time.civ * roe.civ * 0.9 * (1 - Math.max(0, hawk) * 0.4);
+  const casualties = (ev.fallenEst / 20) * 0.45 * (1 - Math.max(0, hawk) * 0.7);
+  const odds = (ev.chance - 0.5) * 0.8;
+  const intl = (ev.intlEst / 12) * 0.7 * (1 - Math.max(0, hawk) * 0.3);
+  // every member has his own temperament: some are skeptical about almost any operation, and some back almost any
+  const temper = (([...m.id].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 61) - 30) / 100;
+  const base = hawk * 0.55 + (m.loyalty - 50) / 120 - 0.33 + temper;
   const lean = base + odds - collateral - casualties - intl + (isPersuaded(s, m.id) ? 0.35 : 0) + (isBriefed(s, plan) ? 0.15 : 0) + (m.id === s.government.ministries.find((x) => x.id === 'defense')?.ministerId ? 0.15 : 0);
   const worries: [number, string][] = [[collateral, 'פגיעה באזרחים'], [casualties, 'מחיר בנפגעים'], [-odds, 'סיכוי נמוך להצלחה'], [intl, 'לחץ בינלאומי']];
   return { lean, worry: worries.sort((a, b) => b[0] - a[0])[0][1] };

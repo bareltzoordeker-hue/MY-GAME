@@ -963,3 +963,9 @@
 ראש הממשלה ביטל את ההחלטה: {} ||| The prime minister reversed the decision: {0} ||| رئيس الحكومة ألغى القرار: {0}
 המשרד שייך ל{}: התקציב והשירות משותפים. ||| The ministry belongs to the {0}: the budget and the service are shared. ||| الوزارة تتبع {0}: الميزانية والخدمة مشتركتان.
 שינוי תקציב במשרד: {}{}% ||| Budget change in the ministry: {0}{1}% ||| تغيير الميزانية في الوزارة: {0}{1}%
+
+{} הבין את הנקודה ויתאפק מעכשיו. ||| {0} understood the point and will hold back from now on. ||| فهم {0} الفكرة وسيمتنع من الآن.
+{} נרתע, אבל לא שכח. ||| {0} backed off, but did not forget. ||| ارتدع {0} لكنه لم ينسَ.
+{} מתח ביקורת פומבית על {} ||| {0} publicly criticized {1} ||| انتقد {0} علنًا {1}
+{} הוצא מתפקידו בדרישת יו״ר המפלגה ||| {0} was removed from the position at the party leader's demand ||| أُزيح {0} من منصبه بطلب من رئيس الحزب
+נמנעת בהצבעה על {} ||| You abstained in the vote on {0} ||| امتنعت عن التصويت على {0}

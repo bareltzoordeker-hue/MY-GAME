@@ -18,6 +18,12 @@ export function ReadinessCard({ s }: { s: GameState }) {
           <Meter value={stk.interceptors} />
         </div>
       </div>
+      <div className="text-sm font-bold mb-1">להשלים מלאי</div>
+      <div className="flex flex-wrap gap-2 mb-3">
+        <ActionButton id="procure_munitions" className="btn btn-sm btn-blue">📦 רכש דחוף</ActionButton>
+        <ActionButton id="produce_munitions" className="btn btn-sm">🏭 קו ייצור מקומי</ActionButton>
+        <ActionButton id="creative_munitions" className="btn btn-sm">🛠️ רחפנים וארטילריה</ActionButton>
+      </div>
       <div className="text-sm font-bold mb-1">רעננות המודיעין לפי חזית</div>
       <div className="space-y-1.5">
         {FRONTS.map((f) => (

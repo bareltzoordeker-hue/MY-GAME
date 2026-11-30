@@ -30,7 +30,7 @@ export function actionRoles(id: string, category: ActionCategory): GuideRole[] {
   if (id.startsWith('fm_')) return ['foreign', 'pm'];
   if (id.startsWith('eco_')) return ['economy', 'pm'];
   const exact: Record<string, GuideRole[]> = {
-    security_operation: ['pm', 'defense'], unit_training: ['pm', 'defense'], refresh_intel: ['pm', 'defense'], diplomacy: ['pm', 'defense'],
+    security_operation: ['pm', 'defense'], unit_training: ['pm', 'defense'], refresh_intel: ['pm', 'defense'], procure_munitions: ['pm', 'defense'], produce_munitions: ['pm', 'defense'], creative_munitions: ['pm', 'defense'], diplomacy: ['pm', 'defense'],
     internal_security: ['pm', 'internal'], leave_coalition: ['leader'], no_confidence: ['mk', 'leader', 'speaker'], mutual_support: ['mk', 'leader', 'minister'],
     propose_law: ANY_MEMBER, repeal_law: ANY_MEMBER, push_bill: ANY_MEMBER, soften_bill: ANY_MEMBER, vote_bill: ANY_MEMBER,
     ministry_request_budget: ['minister', 'defense', 'foreign', 'economy', 'internal'],

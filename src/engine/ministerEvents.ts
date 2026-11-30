@@ -3,15 +3,19 @@
 // as news, and the player can answer: a committee chair summons them to a hearing, the prime minister warns, cancels or dismisses.
 import { coreId } from '../data/coreMinistries';
 import type { GameState, Incident, Ministry, Politician } from '../types/game';
+import { expertiseIn } from './expertise';
 import { clamp } from '../utils';
+import { assignMinister } from './government';
+import { remember } from './effects';
 import { addNews, applyEffects, logEvent } from './effects';
 import { chance, pick, randInt } from './rng';
 import { currentPosition } from './positions';
-import { isPM } from './roles';
+import { world } from './security';
+import { isPM, isPartyLeader } from './roles';
 
 export const ministrySatisfaction = (m: Ministry): number => m.satisfaction ?? 60;
 const ministerOf = (s: GameState, m: Ministry): Politician | undefined => (m.ministerId ? s.politicians[m.ministerId] : undefined);
-const expertiseIn = (p: Politician | undefined, m: Ministry) => (p ? (p.expertise[m.domain] ?? 25) : 40);
+const expertiseOf = (p: Politician | undefined, m: Ministry) => (p ? expertiseIn(p, m.domain, 25) : 40);
 
 /** The ministry a ministry belongs to (its core), or itself. */
 export function coreMinistry(s: GameState, m: Ministry): Ministry {
@@ -25,7 +29,7 @@ export function ministryTick(s: GameState): void {
     const core = coreMinistry(s, m);
     const sid = m.services[0] ?? core.services[0];
     const base = sid && s.services[sid] ? s.services[sid].quality : 55 + (m.budgetShift ?? 0) * 0.8;
-    const target = 0.5 * base + 0.35 * expertiseIn(ministerOf(s, m), m) + 0.15 * m.efficiency;
+    const target = 0.5 * base + 0.35 * expertiseOf(ministerOf(s, m), m) + 0.15 * m.efficiency;
     m.satisfaction = clamp(ministrySatisfaction(m) + (target - ministrySatisfaction(m)) * 0.35);
   }
 }
@@ -73,7 +77,7 @@ function ministerAction(s: GameState): void {
   const m = pick(s, ms);
   const p = m ? ministerOf(s, m) : undefined;
   if (!m || !p) return;
-  const e = expertiseIn(p, m);
+  const e = expertiseOf(p, m);
   const good = chance(s, clamp(0.25 + (e - 40) / 100 + (p.loyalty - 50) / 300, 0.1, 0.8));
   const t = pick(s, good ? GOOD : TROUBLE);
   const delta = good ? Math.round((2 + e / 25) * 10) / 10 : -Math.round((3 + (100 - e) / 20) * 10) / 10;
@@ -111,18 +115,30 @@ export function generateMinisterNews(s: GameState): void {
 /** The recent events the player can still answer. */
 export const openIncidents = (s: GameState): Incident[] => (s.incidents ?? []).filter((i) => !i.resolved && s.turn - i.turn <= 4 && i.kind !== 'good');
 
-export type IncidentResponse = 'hearing' | 'warn' | 'cancel';
+export type IncidentResponse = 'hearing' | 'warn' | 'cancel' | 'talk' | 'pressure' | 'criticize' | 'demand_removal';
+
+/** Is the actor a member of the player's own party, and the player its leader? */
+export const isMyPartyActor = (s: GameState, inc: Incident): boolean => isPartyLeader(s) && s.politicians[inc.actorId]?.partyId === s.player.partyId && inc.actorId !== s.player.politicianId;
 
 /** Can the player respond this way? Returns the reason it cannot, or null. */
 export function incidentBlock(s: GameState, inc: Incident | undefined, response: IncidentResponse): string | null {
   if (!inc || inc.resolved) return 'האירוע כבר טופל';
-  if (response === 'hearing') {
-    const cur = currentPosition(s);
-    return cur && cur.kind === 'chair' && s.player.role === 'mk' ? null : 'שימוע בוועדה יכול לזמן רק יו״ר ועדה';
+  if (inc.actorId === s.player.politicianId) return 'זה אתה';
+  switch (response) {
+    case 'hearing': {
+      const cur = currentPosition(s);
+      return cur && cur.kind === 'chair' && s.player.role === 'mk' ? null : 'שימוע בוועדה יכול לזמן רק יו״ר ועדה';
+    }
+    case 'warn': return isPM(s) ? null : 'רק ראש הממשלה';
+    case 'cancel': return !isPM(s) ? 'רק ראש הממשלה' : inc.kind !== 'budget' && inc.kind !== 'trouble' ? 'אין מה לבטל באירוע הזה' : null;
+    case 'talk': case 'pressure': return isMyPartyActor(s, inc) ? null : 'זמין רק מול חבר במפלגה שאתה עומד בראשה';
+    case 'demand_removal': {
+      if (!isMyPartyActor(s, inc)) return 'זמין רק מול חבר במפלגה שאתה עומד בראשה';
+      const held = s.government.ministries.some((m) => m.ministerId === inc.actorId);
+      return held ? null : 'הוא לא שר';
+    }
+    case 'criticize': return null;
   }
-  if (!isPM(s)) return 'רק ראש הממשלה';
-  if (response === 'cancel' && inc.kind !== 'budget' && inc.kind !== 'trouble') return 'אין מה לבטל באירוע הזה';
-  return null;
 }
 
 export function respondToIncident(s: GameState, inc: Incident, response: IncidentResponse): { title: string; text: string } {
@@ -140,6 +156,29 @@ export function respondToIncident(s: GameState, inc: Incident, response: Inciden
     if (win) { undo(0.6); addNews(s, `${actor?.name ?? 'הנוגע בדבר'} הודה בשימוע שטעה`, 'good', '🎙️'); return { title: 'השימוע הצליח', text: `${actor?.name ?? 'הנוגע בדבר'} נאלץ להסביר את עצמו, ונסוג בחלקו.` }; }
     return { title: 'השימוע לא שינה הרבה', text: `${actor?.name ?? 'הנוגע בדבר'} התעקש על שלו, אבל הנושא עלה לכותרות.` };
   }
+  if (response === 'talk') {
+    undo(0.4);
+    if (actor) applyEffects(s, { loyalty: { [actor.id]: 2 } });
+    return { title: 'שוחחת איתו', text: `${actor?.name ?? 'הוא'} הבין את הנקודה ויתאפק מעכשיו.` };
+  }
+  if (response === 'pressure') {
+    undo(0.6);
+    if (actor) applyEffects(s, { loyalty: { [actor.id]: -4 } });
+    return { title: 'הפעלת עליו לחץ', text: `${actor?.name ?? 'הוא'} נרתע, אבל לא שכח.` };
+  }
+  if (response === 'criticize') {
+    undo(0.2);
+    applyEffects(s, { playerPopularity: 1, playerReputation: -1, ...(actor ? { loyalty: { [actor.id]: -3 }, partyMomentum: { [actor.partyId]: -1 } } : {}) });
+    if (actor) addNews(s, `${s.politicians[s.player.politicianId].name} מתח ביקורת פומבית על ${actor.name}`, 'neutral', '🎤');
+    return { title: 'מתחת ביקורת פומבית', text: 'הביקורת עלתה לכותרות. הציבור שמע, והוא לא ישכח.' };
+  }
+  if (response === 'demand_removal') {
+    if (m) { assignMinister(s, m.id, s.government.pmId); m.satisfaction = clamp(ministrySatisfaction(m) - (inc.delta ?? 0) * 0.6); }
+    if (actor) { actor.ministryId = null; remember(s, actor.id, 'fired', 'הוצא מהתפקיד על ידי יו״ר המפלגה', -20); }
+    applyEffects(s, { stability: -2, playerReputation: 2 });
+    addNews(s, `${actor?.name ?? 'השר'} הוצא מתפקידו בדרישת יו״ר המפלגה`, 'bad', '📤');
+    return { title: 'הוצאת אותו מהתפקיד', text: 'התיק עבר לראש הממשלה עד למינוי חדש.' };
+  }
   if (response === 'warn') {
     undo(0.3);
     if (actor) applyEffects(s, { loyalty: { [actor.id]: -2 } });
@@ -149,4 +188,19 @@ export function respondToIncident(s: GameState, inc: Incident, response: Inciden
   if (actor) applyEffects(s, { loyalty: { [actor.id]: -4 } });
   addNews(s, `ראש הממשלה ביטל את ההחלטה: ${inc.text}`, 'neutral', '↩️');
   return { title: 'ההחלטה בוטלה', text: 'ראש הממשלה ביטל את ההחלטה, והשר זוכר.' };
+}
+
+/** Each turn the ministers who are not the player improve or worsen their ministry by their expertise. A weak defense minister lets the fronts heat up. */
+export function ministerPerformance(s: GameState): void {
+  const w = world(s);
+  for (const m of s.government.ministries) {
+    const p = ministerOf(s, m);
+    if (!p || p.isPlayer || !p.active) continue;
+    const k = (expertiseOf(p, m) - 45) / 55; // -0.8 .. +1
+    m.efficiency = clamp(m.efficiency + k * 0.6);
+    if (coreId(m.origins?.[0] ?? m.id) === 'defense') {
+      for (const st of Object.values(w.fronts)) st.threat = clamp(st.threat - k * 1.8);
+      for (const u of Object.values(w.units)) u.readiness = clamp(u.readiness + k * 0.8);
+    }
+  }
 }

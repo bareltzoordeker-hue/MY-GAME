@@ -14,7 +14,7 @@ import { newFiscalYear, processBudgetDeadline, simulateAIGovernment } from './ai
 import { resolveLeadershipRace } from './leadership';
 import { generateMinisterRequests } from './ministerRequests';
 import { maybePostDilemma } from './positions';
-import { generateMinisterNews, ministryTick } from './ministerEvents';
+import { generateMinisterNews, ministerPerformance, ministryTick } from './ministerEvents';
 import { processCommitments } from './coalitionDeals';
 import { advisorTips } from './advisor';
 import { driftRelations } from './relations';
@@ -107,6 +107,7 @@ export function advanceTurn(s0: GameState): GameState {
     resolveLeadershipRace(s);
     generateMinisterRequests(s);
     maybePostDilemma(s);
+    ministerPerformance(s);
     ministryTick(s);
     generateMinisterNews(s);
   }
