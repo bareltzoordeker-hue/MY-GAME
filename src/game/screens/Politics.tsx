@@ -85,7 +85,7 @@ function AgreementSection({ s }: { s: GameState }) {
 export function GovernmentScreen() {
   const s = useGame((x) => x.game)!;
   const pm = isPM(s);
-  const [firing, setFiring] = useState<string | null>(null);
+  const [firing, setFiring] = useState<{ id: string; preset?: string } | null>(null);
   const [a, setA] = useState('');
   const [b, setB] = useState('');
   const cands = ministerCandidates(s);
@@ -108,7 +108,7 @@ export function GovernmentScreen() {
           <ActionButton id="early_elections" className="btn btn-sm btn-danger" confirm="לפזר את הכנסטון? הבחירות יתקיימו בתוך כ-90 יום.">🗳️ הקדמת בחירות</ActionButton></div>}
       </Section>
       <AgreementSection s={s} />
-      {firing && <FireMinisterModal s={s} ministryId={firing} onClose={() => setFiring(null)} />}
+      {firing && <FireMinisterModal s={s} ministryId={firing.id} preset={firing.preset} onClose={() => setFiring(null)} />}
       <Section title="שרים ומשרדים" icon="🏛️">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {s.government.ministries.map((m) => {
@@ -122,14 +122,14 @@ export function GovernmentScreen() {
                 {min ? <div className="mt-2"><PolName p={min} s={s} size={32} sub={`${s.parties[min.partyId]?.shortName} · מומחיות ${(min.expertise[m.domain] ?? 20).toFixed(0)} · נאמנות ${min.loyalty.toFixed(0)}`} /></div> : <div className="text-xs muted mt-2">פנוי</div>}
                 {pm && (
                   <div className="flex gap-1 flex-wrap mt-2">
-                    <select aria-label={`מינוי שר ל${m.name}`} data-focus={`appoint:${m.id}`} data-tip="מינוי שר חדש למשרד: המספרים מראים מומחיות בתחום וכוח פוליטי" className="text-xs" style={{ padding: '4px 6px' }} value="" onChange={(e) => e.target.value && useGame.getState().act('appoint_minister', { ministryId: m.id, politicianId: e.target.value })}>
+                    <select aria-label={`מינוי שר ל${m.name}`} data-focus={`appoint:${m.id}`} data-tip="מינוי שר חדש למשרד: המספרים מראים מומחיות בתחום וכוח פוליטי" className="text-xs" style={{ padding: '4px 6px' }} value="" onChange={(e) => { const v = e.target.value; if (!v) return; if (min && min.id !== s.player.politicianId) setFiring({ id: m.id, preset: v }); else useGame.getState().act('appoint_minister', { ministryId: m.id, politicianId: v }); }}>
                       <option value="">מנה שר…</option>
                       {cands.filter((c) => c.id !== m.ministerId).sort((x, y) => (y.expertise[m.domain] ?? 20) - (x.expertise[m.domain] ?? 20)).map((c) => (
                         <option key={c.id} value={c.id}>{c.name} ({s.parties[c.partyId].shortName}){(() => { const held = s.government.ministries.filter((x) => x.ministerId === c.id).map((x) => x.name); return held.length ? ` · כבר מכהן: ${held.join(', ')}` : ' · בלי תיק'; })()} · מומחיות {(c.expertise[m.domain] ?? 20).toFixed(0)} · כוח {c.power.toFixed(0)}</option>
                       ))}
                     </select>
                     {min && min.id !== s.player.politicianId && <ActionButton id="network" params={{ politicianId: min.id }} className="btn btn-sm">☕</ActionButton>}
-                    {min && min.id !== s.player.politicianId && <button className="btn btn-sm btn-danger" data-tip="פיטורי שר: להסביר למה ולבחור מחליף" onClick={() => setFiring(m.id)}>🔥</button>}
+                    {min && min.id !== s.player.politicianId && <button className="btn btn-sm btn-danger" data-tip="פיטורי שר: להסביר למה ולבחור מחליף" onClick={() => setFiring({ id: m.id })}>🔥</button>}
                     {!m.services.length && !m.categories.length && m.id !== 'finance' && <ActionButton id="remove_ministry" params={{ ministryId: m.id }} className="btn btn-sm">🗑️</ActionButton>}
                   </div>
                 )}

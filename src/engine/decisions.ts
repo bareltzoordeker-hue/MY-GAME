@@ -310,7 +310,7 @@ def({
     const succ = mode === 'leader' || mode === 'best' ? best : mode && mode !== 'negotiate' ? s.politicians[mode] : undefined;
     min.ministryId = null;
     m.ministerId = s.government.pmId;
-    if (succ) assignMinister(s, m.id, succ.id);
+    if (succ) { assignMinister(s, m.id, succ.id); remember(s, succ.id, 'appointed', `מונה ל${m.name}`, 15); }
     const calm = (!!succ && succ.partyId === min.partyId) || negotiating;
     const why = ({ performance: 'בגלל ביצועי המשרד', scandal: 'בעקבות פרשה', policy: 'בשל חילוקי דעות על המדיניות' } as Record<string, string>)[reason];
     remember(s, min.id, 'fired', `פוטר מ${m.name}`, reason ? -15 : -30);

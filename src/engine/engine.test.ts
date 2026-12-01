@@ -2170,3 +2170,16 @@ describe('world events: oversight, protests, coalition, media, diplomacy, extern
     expect(ratingOf(s)).toBeLessThan(r0);
   });
 });
+
+describe('replacing a minister through the dismissal flow', () => {
+  it('a named replacement from another party takes the portfolio and the dismissed minister\'s party can still be dealt with', async () => {
+    const s = createGame(cfg('pm')); s.government.caretaker = false; s.player.politicalCapital = 100;
+    const m = s.government.ministries.find((x) => x.ministerId && x.ministerId !== s.player.politicianId && s.government.coalition.includes(s.politicians[x.ministerId].partyId))!;
+    const old = s.politicians[m.ministerId!];
+    const other = Object.values(s.politicians).find((p) => p.active && !p.isPlayer && p.partyId !== old.partyId && s.government.coalition.includes(p.partyId) && !p.ministryId && p.id !== s.government.pmId)!;
+    const r = performAction(s, 'fire_minister', { ministryId: m.id, reason: 'policy', successorId: other.id });
+    expect(r.state.government.ministries.find((x) => x.id === m.id)!.ministerId).toBe(other.id);
+    expect(r.state.politicians[old.id].ministryId).toBeNull();
+    expect(r.state.government.coalition).toContain(old.partyId);
+  });
+});
