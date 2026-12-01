@@ -996,3 +996,8 @@
 {}: "זה לא ישכח. הסיעה שלנו לא אוהבת שמתייחסים אלינו ככה." ||| {0}: "This will not be forgotten. Our faction does not like being treated this way." ||| {0}: "لن يُنسى هذا. كتلتنا لا تحب أن يُعاملوها هكذا."
 {} פוטר ||| {0} was dismissed ||| أُقيل {0}
 {} הועבר מתפקידו כ{}, {} ||| {0} was removed from the post of {1}, {2} ||| أُزيح {0} من منصب {1}، {2}
+
+חברות הדירוג העלו את דירוג האשראי של ישמעאל ל-{} ||| The rating agencies raised Ishmael's credit rating to {0} ||| رفعت وكالات التصنيف التصنيف الائتماني لإسماعيل إلى {0}
+חברות הדירוג הורידו את דירוג האשראי של ישמעאל ל-{} ||| The rating agencies lowered Ishmael's credit rating to {0} ||| خفضت وكالات التصنيف التصنيف الائتماني لإسماعيل إلى {0}
+
+חברות הדירוג {} את דירוג האשראי של ישמעאל ל-{} ||| The rating agencies {0} Ishmael's credit rating to {1} ||| {0} وكالات التصنيف التصنيف الائتماني لإسماعيل إلى {1}

@@ -2124,3 +2124,49 @@ describe('negotiating a replacement with the dismissed minister\'s party', () =>
     expect(sweet.government.ministries.find((x) => x.id === a.m.id)!.ministerId).toBe(sweet.government.pmId);
   });
 });
+
+describe('world events: oversight, protests, coalition, media, diplomacy, external, markets', () => {
+  it('every option of every event resolves for every kind of player, and the events come up over the turns', async () => {
+    const { WORLD_EVENTS } = await import('../data/worldEvents');
+    const { resolveWorldEvent, maybePostWorldEvent, mediaOf, ratingOf } = await import('./worldEvents');
+    expect(WORLD_EVENTS.length).toBeGreaterThanOrEqual(24);
+    for (const cfgs of [cfg('pm'), cfg('mk'), cfg('minister', { ministryId: 'defense' })]) {
+      for (const e of WORLD_EVENTS) {
+        for (let i = 0; i < e.options.length; i++) {
+          const s = createGame(cfgs); s.government.caretaker = false; s.player.politicalCapital = 50;
+          const r = resolveWorldEvent(s, { id: 'x', kind: 'wevent', title: '', text: '', createdTurn: 0, expiresTurn: 9, options: [], defaultOptionId: 'skip', payload: { event: e.id } } as never, `opt_${i}`);
+          expect(r.title, e.id).toBeTruthy();
+          expect(Number.isFinite(mediaOf(s).public) && ratingOf(s) >= 0 && ratingOf(s) <= 8, e.id).toBe(true);
+          assertSane(s);
+        }
+      }
+    }
+    // over the turns events come up, but not every turn
+    const { advanceTurn } = await import('./turn');
+    let s = createGame(cfg('pm')); s.government.caretaker = false;
+    let posted = 0, turns = 0;
+    for (let i = 0; i < 40; i++) {
+      for (const it of [...s.inbox]) s = { ...s, inbox: s.inbox.filter((x) => x.id !== it.id) };
+      s = advanceTurn({ ...s, drama: null, meeting: undefined } as never);
+      if (s.elections.phase !== 'none') break;
+      turns += 1;
+      if (s.inbox.some((x) => x.kind === 'wevent')) posted += 1;
+    }
+    expect(posted).toBeGreaterThan(0);
+    expect(posted).toBeLessThan(turns);
+    void maybePostWorldEvent;
+  });
+  it('the media moods move popularity and the rating follows the deficit', async () => {
+    const { mediaAndMarketsTick, mediaOf, ratingOf } = await import('./worldEvents');
+    const s = createGame(cfg('pm'));
+    mediaOf(s).public = 40; mediaOf(s).right = 40; mediaOf(s).left = 40;
+    const pop0 = s.politicians[s.player.politicianId].popularity;
+    s.turn = 5; mediaAndMarketsTick(s);
+    expect(s.politicians[s.player.politicianId].popularity).toBeGreaterThanOrEqual(pop0);
+    expect(mediaOf(s).public).toBeLessThan(40);
+    s.economy.deficit = s.economy.gdp * 0.12; s.economy.debt = s.economy.gdp * 1.3;
+    const r0 = ratingOf(s);
+    for (let i = 0; i < 6; i++) { s.turn += 5; mediaAndMarketsTick(s); }
+    expect(ratingOf(s)).toBeLessThan(r0);
+  });
+});

@@ -7,6 +7,7 @@
 // ============================================================
 import { ensureTermStart } from './termSummary';
 import { evaluateAchievements } from './achievements';
+import { maybePostWorldEvent, mediaAndMarketsTick } from './worldEvents';
 import { dayNumber, daysBetween, electionDate, inCampaign, nextTurnDate, stepsForDays, turnsUntilElection } from './calendar';
 import { MAJORITY } from '../data/world';
 import { chance } from './rng';
@@ -111,6 +112,8 @@ export function advanceTurn(s0: GameState): GameState {
     generateMinisterRequests(s);
     maybePostDilemma(s);
     ministerPerformance(s);
+    mediaAndMarketsTick(s);
+    maybePostWorldEvent(s);
     ministryTick(s);
     generateMinisterNews(s);
   }

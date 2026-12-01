@@ -11,6 +11,7 @@ import { servicesAverage } from '../../engine/services';
 import { isPartyLeader, playerMinistry } from '../../engine/roles';
 import { currentPosition } from '../../engine/positions';
 import { IncidentsPanel } from '../components/IncidentsPanel';
+import { MediaMarketsCard } from '../components/MediaMarketsCard';
 import { electionCountdown } from '../../engine/calendar';
 import { playerListRank } from '../../engine/elections';
 import { ADVISOR } from '../../data/world';
@@ -44,6 +45,7 @@ export function Dashboard() {
       <div className="grid lg:grid-cols-[1.2fr_1fr] gap-4">
         <Inbox />
           <IncidentsPanel s={s} />
+          <MediaMarketsCard s={s} />
         <News />
       </div>
 

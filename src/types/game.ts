@@ -699,6 +699,9 @@ export interface GameState {
   termStart?: TermStart;
   /** the achievements earned in this game (ids, see data/achievements.ts) */
   unlocked?: string[];
+  /** the mood of three audiences toward the player (-50..50) and the credit rating of the state */
+  media?: { right: number; left: number; public: number };
+  markets?: { rating: number; last: number };
   termSummaries?: TermSummary[];
   /** recent things other ministers and members did (see engine/ministerEvents.ts) */
   incidents?: Incident[];
