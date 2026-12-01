@@ -1,3 +1,4 @@
+import { buildTermSummary, snapshotTerm } from './termSummary';
 import { expertiseIn } from './expertise';
 import { LAW_BY_ID } from '../data/laws';
 import { CATEGORY_BY_ID, DIFFICULTIES, MAJORITY, TERM_TURNS } from '../data/world';
@@ -87,6 +88,7 @@ export function applySurplus(shares: Record<string, number>, seats: Record<strin
 }
 
 export function runElection(s: GameState): void {
+  buildTermSummary(s); // the term is ending: its summary is shown before the results
   const early = !!s.flags.early_election;
   s.flags.early_election = 0;
   const vol = 0.04 * DIFFICULTIES[s.difficulty].volatility;
@@ -258,6 +260,7 @@ export function installGovernment(s: GameState, pmId: string, coalition: string[
   g.coalition = coalition;
   g.formedTurn = s.turn;
   g.formedDay = dayNumber(s.date);
+  s.termStart = snapshotTerm(s); // a new term begins
   g.caretaker = false;
   g.stability = 62;
   g.lowMajorityTurns = 0;

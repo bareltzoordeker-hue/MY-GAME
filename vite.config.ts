@@ -47,6 +47,7 @@ function absoluteOgImage(): Plugin {
 }
 
 export default defineConfig({
+  define: { __BUILD__: JSON.stringify((process.env.COMMIT_REF ?? 'dev').slice(0, 7)) },
   root: r('pages'),
   publicDir: r('public'),
   cacheDir: r('node_modules/.vite'), // default would be pages/node_modules/.vite

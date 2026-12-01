@@ -811,6 +811,7 @@ describe('chat: more to say', () => {
     for (let i = 0; i < 40; i++) {
       s.turn += 1;
       s.economy.unemployment = 4 + (i % 4);
+      s.chatUnread = {}; // a player who reads his messages
       chatTick(s);
       for (const list of Object.values(s.chats ?? {})) for (const m of list) if (m.from === 'them') texts.add(m.text);
     }
@@ -1978,5 +1979,82 @@ describe('fixes: expertise, targets, munitions, abstain, responses', () => {
     expect(wide.some((m) => m.stance === 'oppose')).toBe(true);
     const light = cabinetPreview(s, defaultPlan(s, 'targeted_strike', 'gaza'));
     expect(light.filter((m) => m.stance === 'support').length).toBeGreaterThan(light.length / 2);
+  });
+});
+
+describe('chat rhythm and understanding', () => {
+  it('the number of messages varies from turn to turn, and some turns have none', async () => {
+    const { createGame } = await import('./newGame');
+    const { chatTick } = await import('./chat');
+    const s = createGame({ playerName: 'x', gender: 'm', difficulty: 'normal', seed: 21, role: 'pm', partyId: 'likud' });
+    const counts: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      s.turn += 1; s.chatUnread = {};
+      const before = Object.values(s.chats ?? {}).reduce((a, l) => a + l.filter((m) => m.from === 'them').length, 0);
+      chatTick(s);
+      counts.push(Object.values(s.chats ?? {}).reduce((a, l) => a + l.filter((m) => m.from === 'them').length, 0) - before);
+    }
+    expect(new Set(counts).size).toBeGreaterThanOrEqual(3);
+    expect(counts.some((c) => c === 0)).toBe(true);
+    expect(Math.max(...counts)).toBeLessThanOrEqual(4);
+    expect(counts.filter((c) => c === 2).length).toBeLessThan(counts.length * 0.5);
+  });
+  it('a minister is not impatient in his first message, and everyday questions get real answers', async () => {
+    const { createGame } = await import('./newGame');
+    const { chatTick, sendChat } = await import('./chat');
+    const s = createGame({ playerName: 'x', gender: 'm', difficulty: 'normal', seed: 3, role: 'pm', partyId: 'likud' });
+    for (let i = 0; i < 30; i++) { s.turn += 1; s.chatUnread = {}; chatTick(s); }
+    for (const list of Object.values(s.chats ?? {})) {
+      const first = list.find((m) => m.from === 'them');
+      if (first) expect(first.text).not.toContain('אני לא רגיל לחכות');
+    }
+    const t = Object.values(s.politicians).find((p) => p.active && !p.isPlayer && s.government.coalition.includes(p.partyId))!;
+    const fallback = (() => { sendChat(s, t.id, 'אאאאא בלבלבל'); const l = s.chats![t.id]; return l[l.length - 1].text; })();
+    for (const q of ['מה דעתך על מצב הכלכלה?', 'מה דעתך על המצב הביטחוני?', 'אני סומך עליך.', 'מה אתה צריך ממני?', 'אני צריך את עזרתך.']) {
+      sendChat(s, t.id, q);
+      const l = s.chats![t.id];
+      expect(l[l.length - 1].text, q).not.toBe(fallback);
+    }
+  });
+});
+
+describe('term summary and telemetry', () => {
+  it('a term ends with a coalition summary and a personal one, before the election results', async () => {
+    const { runElection } = await import('./elections');
+    const { advanceTurn } = await import('./turn');
+    let s = createGame(cfg('pm'));
+    s.government.caretaker = false;
+    for (let i = 0; i < 3; i++) s = advanceTurn(s);
+    expect(s.termStart).toBeTruthy();
+    runElection(s);
+    expect(s.termSummaries).toHaveLength(1);
+    expect(s.flags.term_pending).toBe(1);
+    const t = s.termSummaries![0];
+    expect(['A', 'B', 'C', 'D', 'F']).toContain(t.coalition.grade);
+    expect(['A', 'B', 'C', 'D', 'F']).toContain(t.personal.grade);
+    expect(t.coalition.parties.length).toBeGreaterThan(0);
+    expect(t.toTurn).toBeGreaterThan(t.fromTurn);
+  });
+  it('the collect function logs only known events with short fields, and rejects the rest', async () => {
+    const mod = (await import(/* @vite-ignore */ '../../netlify/functions/collect.mjs' as string)) as { default: (r: Request) => Promise<Response> };
+    const logs: string[] = [];
+    const orig = console.log;
+    console.log = (x: string) => { logs.push(x); };
+    try {
+      const post = (body: unknown) => mod.default(new Request('http://x/api/collect', { method: 'POST', body: JSON.stringify(body) }));
+      expect((await post({ sid: 'abc', v: 'dev', events: [{ n: 'screen', at: 3, p: { s: 'security', turn: 4 } }, { n: 'hack', at: 1 }, { n: 'error', at: 2, p: { msg: 'x'.repeat(500), stack: 'y'.repeat(2000) } }] })).status).toBe(204);
+      expect((await mod.default(new Request('http://x/api/collect', { method: 'GET' }))).status).toBe(405);
+      expect((await mod.default(new Request('http://x/api/collect', { method: 'POST', body: 'x'.repeat(9000) }))).status).toBe(413);
+    } finally { console.log = orig; }
+    expect(logs).toHaveLength(2);
+    const err = JSON.parse(logs[1]);
+    expect(err.t).toBe('err');
+    expect(err.msg.length).toBeLessThanOrEqual(160);
+    expect(err.stack.length).toBeLessThanOrEqual(700);
+  });
+  it('telemetry is off in development and never throws', async () => {
+    const t = await import('../shared/telemetry');
+    expect(t.telemetryOn()).toBe(false);
+    expect(() => { t.track('screen', { s: 'x' }); t.reportError(new Error('boom'), 'test'); t.flush(); }).not.toThrow();
   });
 });

@@ -8,6 +8,7 @@ import '../shared/a11y/menu';
 import './a11y';
 import { initContentTranslation } from '../shared/i18n/contentTranslator';
 import { setLang } from '../shared/i18n';
+import { initTelemetry } from '../shared/telemetry';
 
 {
   // a language chosen on the site (/game/?lang=en) applies to the game
@@ -15,6 +16,7 @@ import { setLang } from '../shared/i18n';
   if (q === 'en' || q === 'ar' || q === 'he') setLang(q);
 }
 initContentTranslation();
+initTelemetry();
 
 if (import.meta.env.DEV && location.search.includes('shot=')) void import('./devShots').then((m) => m.runShotMode());
 

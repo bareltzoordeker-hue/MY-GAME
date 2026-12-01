@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGame } from '../store/gameStore';
-import { chatContacts, searchPoliticians } from '../../engine/chat';
+import { chatContacts, quickReplies, searchPoliticians } from '../../engine/chat';
 import type { GameState, Politician } from '../../types/game';
 import { Caricature } from '../../shared/components/Caricature';
 import { ScreenHeader } from '../components/ui';
@@ -74,6 +74,9 @@ export function ChatScreen() {
                   </div>
                 ))}
                 <div ref={endRef} />
+              </div>
+              <div className="flex flex-wrap gap-1.5 mb-2" role="group" aria-label="הודעות מהירות">
+                {quickReplies(s, target).map((q) => <button key={q} type="button" className="btn btn-sm" onClick={() => send(target.id, q)}>{q}</button>)}
               </div>
               <AskReplies s={s} t={target} />
               <OfferReplies s={s} t={target} />

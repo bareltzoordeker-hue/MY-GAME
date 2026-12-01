@@ -178,7 +178,7 @@ const setTopic = (s: GameState, id: string, topic: ChatTopic | null) => {
 /** Answers about the state of things (polls, economy, security, coalition, the player): real numbers, said in character. */
 function knowledge(s: GameState, t: Politician, text: string): Reply | null {
   const tn = tone(t);
-  if (/חדשות|כותרת|ראית מה|שמעת מה|מה קרה היום|מה אומרים על/.test(text)) { const r = newsComment(s, t); if (r) return r; }
+  if (/חדשות|כותרת|ראית מה|שמעת מה|מה קרה היום|מה אומרים על|ראית את/.test(text)) { const r = newsComment(s, t); return r ?? { text: 'יחסית שקט היום. לא ראיתי משהו שבלט.' }; }
   if (/מה קורה אצלכם|מה קורה בסיעה|מה המצב במפלגה|מה נשמע אצלכם|איך בסיעה|מה עם הסיעה/.test(text)) return partyStatus(s, t);
   const party = s.parties[t.partyId];
   const mine = s.parties[s.player.partyId];
@@ -198,7 +198,7 @@ function knowledge(s: GameState, t: Politician, text: string): Reply | null {
     const bad = e.inflation > 4 || e.unemployment > 6 || e.growth < 1;
     return { text: `האינפלציה ${e.inflation.toFixed(1)}%, האבטלה ${e.unemployment.toFixed(1)}% והצמיחה ${e.growth.toFixed(1)}%. ${bad ? (inGov ? 'המצב לא פשוט, וצריך צעדים אמיצים.' : 'הממשלה הזאת מפסידה את הכלכלה.') : (inGov ? 'הכלכלה מחזיקה, וזה לא מובן מאליו.' : 'הכלכלה מחזיקה למרות הממשלה, לא בזכותה.')}` };
   }
-  if (/ביטחון|מלחמ|עזה|חמאס|חיזבאללה|לבנון|איראן|צבא|צה״ל|צה"ל/.test(text)) {
+  if (/ביטחון|ביטחוני|בטחוני|מלחמ|עזה|חמאס|חיזבאללה|לבנון|איראן|צבא|צה״ל|צה"ל/.test(text)) {
     const hawk = (party?.ideology.security ?? 0) > 0.3;
     return { text: hawk ? pick(s, ['צריך להכות באויב חזק ולהחזיר את ההרתעה. אין מקום לוויתורים עכשיו.', 'הביטחון קודם לכל. אתמוך בכל צעד שמחזק את צה״ל.']) : pick(s, ['כוח לבד לא יפתור את זה. צריך גם מהלך מדיני.', 'אני תומך בצה״ל, אבל צריך אופק מדיני ולא רק עוד סבב.']) };
   }
@@ -576,6 +576,26 @@ function handleRaw(s: GameState, t: Politician, text: string): Reply {
   // "לחץ על ראש הממשלה בשביל התקציב שלי": a lobbying request, also as the price of a deal
   const lobbied = lobby(s, t, text);
   if (lobbied) return lobbied;
+  // simple questions about how things are, and short everyday lines, are answered before anything is read as a request
+  if (/(מה|איך).*(דעתך|אתה חושב|אתה אומר|אתה רואה|המצב|שלומך|נשמע|קורה)|ראית את|שמעת על/.test(text) && !/חוק|הצעת|רפורמ|הצבעה/.test(text) && !/ אם |תמורת/.test(text)) {
+    const k = knowledge(s, t, text);
+    if (k) return k;
+  }
+  if (/מה אתה צריך ממני|מה אתה רוצה ממני|במה אפשר לעזור|במה אני יכול לעזור/.test(text)) {
+    const o = proactive(s, t);
+    if (o) { setTopic(s, t.id, o.topic ? { ...o.topic, stage: 'opened', turn: s.turn } : null); return { text: `אם כבר שואלים: ${o.text}` }; }
+    return { text: 'כרגע אין לי בקשה מיוחדת. רק שתמשיך להתייעץ איתי לפני החלטות.' };
+  }
+  if (/סומך עליך|מאמין בך|אני איתך|אתה חשוב לי/.test(text)) {
+    t.loyalty = clamp(t.loyalty + 1);
+    return { text: tn === 'hostile' ? 'נשמע טוב. נראה אם זה יתבטא גם במעשים.' : pick(s, ['זה חשוב לי לשמוע. גם אני סומך עליך.', 'תודה. אמון בנוי ממעשים קטנים, ואנחנו בדרך הנכונה.']) };
+  }
+  if (/נשים את זה מאחורינו|נתפייס|לסגור את הפרשה|בוא נתפייס/.test(text)) {
+    if (t.loyalty < 40 && !chance(s, 0.5)) return { text: 'אני רוצה להאמין לך, אבל קודם אני רוצה לראות שינוי בהתנהלות.' };
+    t.loyalty = clamp(t.loyalty + 3);
+    return { text: pick(s, ['בסדר. נפתח דף חדש, אבל אני זוכר.', 'אני מוכן. רק בלי הפתעות מעכשיו.']) };
+  }
+  if (/אני צריך (את )?(עזרה|עזרתך|תמיכה|תמיכתך)/.test(text)) return { text: 'בשמחה לעזור. במה מדובר? ספר לי מה אתה צריך, ומה אתה מציע בתמורה.' };
   const threaded = dialog(s, t, intent, law, text);
   if (threaded) return threaded;
   const fresh = (intent === 'other' || intent === 'question' || TALK_INTENTS.includes(intent) || intent === 'decline' || intent === 'later' || intent === 'conditional' || intent === 'maybe') ? true : once(s, t.id, `${intent}:${law?.id ?? ''}`);
@@ -781,9 +801,30 @@ function moreOpenings(s: GameState, p: Politician, add: (text: string, topic?: O
   if (s.player.role === 'candidate') add(`${me.name}, אם תקים ממשלה, ${pn} רוצה לשמוע מה יש לך להציע לפני כולם.`, { kind: 'campaign' });
 
   // personality
-  if (ego) add('אני לא רגיל לחכות לתשובות. כשאני כותב, אני מצפה למענה באותו יום.');
+  // impatience needs a cause: his last message to the player has been waiting for an answer for two turns or more
+  const chatLog = s.chats?.[p.id] ?? [];
+  const lastMsg = chatLog[chatLog.length - 1];
+  if (ego && lastMsg && lastMsg.from === 'them' && s.turn - lastMsg.turn >= 2) add('אני לא רגיל לחכות לתשובות. כשאני כותב, אני מצפה למענה באותו יום.');
   if (ambitious && inGov) add('אני לא מתכוון להישאר במקום הזה לנצח. מי שעוזר לי לעלות, אני זוכר אותו.');
   if (!ego && p.loyalty >= 50) add('בלי דרמות: רציתי רק לבדוק שאנחנו מתואמים. יש משהו שצריך לדעת?');
+
+  // more variety: congratulations, concern, gossip, requests for advice
+  if (inGov && s.career.lawsPassed > 0) add('מזל טוב על החוק שעבר. זה לא היה מובן מאליו.');
+  if (war) add('חשבתי עליך ועל ההחלטות הקשות בימים האלה. תשמור על עצמך.');
+  if (s.budget.passed && inGov) add('התקציב עבר, ועכשיו מתחיל החלק הקשה: ליישם אותו.');
+  if (e.deficit / Math.max(1, e.gdp) > 0.05) add('הגירעון מטריד אותי. אם נמשיך כך, נשלם על זה בבחירות.');
+  if (hisMinistry) add(`באחת הפגישות ב${hisMinistry.name} עלה רעיון שיכול לעניין אותך. אפשר לדבר?`, { kind: 'coop' });
+  add('שמעת מה אומרים באולפנים? כדאי שתעקוב.');
+  add('יש לי חבר ותיק שרוצה להיפגש איתך. אפשר לתאם?', { kind: 'coop' });
+  add('לא ישנתי טוב אחרי הישיבה האחרונה. אפשר להתייעץ איתך שנייה?');
+  add('הילדים שלי שואלים אם אתה באמת כמו שרואים בטלוויזיה. מה אענה להם?');
+  add('שמעתי שמתכננים מהלך בכנסטון בשבוע הבא. רוצה שאברר?');
+  add('נראה לי שאנחנו מדברים פחות ממה שצריך. מה שלומך?');
+  add('ראיתי סקר פנימי אצלנו: הבוחרים רוצים פחות ויכוחים ויותר תוצאות.');
+  add('אני מכין נאום לשבוע הבא. מה כדאי להדגיש לדעתך?');
+  add('תשמע, יש שמועות ואני מעדיף לשמוע ממך ישירות.');
+  if (poll && hisSeats >= 8 && inGov) add('הסקר האחרון נראה לנו טוב. רק תיזהר מביטחון יתר.');
+  if (!inGov && !war) add('בכנסטון אומרים שהממשלה מתפרקת מבפנים. מה דעתך, יש לזה בסיס?');
 
   // small talk and media
   add('ראיתי אותך בטלוויזיה. לא רע. בפעם הבאה תדבר פחות על הכלכלה ויותר על אנשים.');
@@ -901,14 +942,29 @@ function proactive(s: GameState, p: Politician): Opening | null {
   return fresh.length ? fresh[Math.floor(side(s, `pick${p.id}`) * fresh.length)] : null;
 }
 
-/** Once per turn: a couple of politicians write to the player. */
+/** How many politicians write this turn: usually one or two, sometimes none, rarely three or four (never the same every turn). */
+function chatCount(s: GameState): number {
+  const r = side(s, 'chatcount');
+  const unread = Object.values(s.chatUnread ?? {}).reduce((a, n) => a + n, 0);
+  const n = r < 0.2 ? 0 : r < 0.52 ? 1 : r < 0.8 ? 2 : r < 0.94 ? 3 : 4;
+  return unread >= 6 ? Math.max(0, n - 2) : unread >= 3 ? Math.max(0, n - 1) : n;
+}
+
+/** Once per turn: some politicians write to the player. */
 export function chatTick(s: GameState): void {
   if (s.gameOver || s.elections.phase !== 'none') return;
+  const want = chatCount(s);
+  if (!want) return;
   const pool = chatContacts(s).filter((p) => p.id !== s.player.politicianId);
+  // those who are upset or very close write more often; nobody writes twice in a row, or while his last message is waiting
+  const rank = (p: Politician) => side(s, `order${p.id}`) - (p.loyalty < 30 || p.loyalty > 70 ? 0.25 : 0);
   let sent = 0;
-  for (const p of pool.sort((a, b) => side(s, `order${a.id}`) - side(s, `order${b.id}`))) {
-    if (sent >= 2) break;
-    if (side(s, `go${p.id}`) >= (p.loyalty < 30 || p.loyalty > 70 ? 0.3 : 0.16)) continue;
+  for (const p of pool.sort((a, b) => rank(a) - rank(b))) {
+    if (sent >= want) break;
+    const log = s.chats?.[p.id] ?? [];
+    const last = log[log.length - 1];
+    if (last && last.from === 'them' && s.turn - last.turn < 3) continue;
+    if (last && s.turn - last.turn < 1) continue;
     const o = proactive(s, p);
     if (!o) continue;
     push(s, p.id, { from: 'them', text: o.text, proactive: true });
@@ -916,6 +972,21 @@ export function chatTick(s: GameState): void {
     sent += 1;
     logEvent(s, '💬', `${p.name} כתב לך הודעה`, 1, 'neutral', 'chat');
   }
+}
+
+/** Short messages the player can send with one tap, fitted to the politician and to what is going on. */
+export function quickReplies(s: GameState, t: Politician): string[] {
+  const inGov = s.government.coalition.includes(t.partyId);
+  const out: string[] = ['מה שלומך?', 'מה אתה חושב על הסקרים?', 'ראית את החדשות?', 'מה קורה בסיעה שלך?', 'אפשר להיפגש בקרוב?', 'מה אתה צריך ממני?'];
+  if (t.loyalty >= 55) out.push('תודה על התמיכה.', 'אני סומך עליך.');
+  if (t.loyalty < 40) out.push('אני מתנצל על מה שקרה.', 'בוא נשים את זה מאחורינו.');
+  if (inGov) out.push('מה דעתך על מצב הקואליציה?');
+  if (atWar(s)) out.push('מה דעתך על המצב הביטחוני?');
+  if (s.economy.unemployment > 5 || s.economy.inflation > 4) out.push('מה דעתך על מצב הכלכלה?');
+  out.push('אני צריך את עזרתך.');
+  // a few of them each time, so the list changes
+  const picked = [...new Set(out)].sort((a, b) => side(s, `q${t.id}${a}`) - side(s, `q${t.id}${b}`));
+  return picked.slice(0, 6);
 }
 
 // for the guided moves in chatMoves.ts

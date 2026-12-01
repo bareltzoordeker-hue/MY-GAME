@@ -8,6 +8,8 @@ import {
 } from '../../engine/decisions';
 import { resolveInbox } from '../../engine/inbox';
 import { markRead } from '../../engine/chat';
+import { device, setContext, track } from '../../shared/telemetry';
+import { getLang } from '../../shared/i18n';
 import { briefCabinet, deleteSavedPlan, persuadeMember, planHasbara, savePlan, type StrikePlan } from '../../engine/strikePlan';
 import { answerBargain, answerOffer, playMove, sendChatSmart, type BargainAnswer, type Move, type OfferAnswer } from '../../engine/chatMoves';
 import { resolveCrisis, startCrisis } from '../../engine/crises';
@@ -28,6 +30,10 @@ interface Store {
   reactions: Reaction[];
   meeting: Meeting | null;
   briefingOpen: boolean;
+  /** the index of the term summary being shown (see engine/termSummary.ts), or null */
+  termSummaryView: number | null;
+  openTermSummary: (i: number) => void;
+  closeTermSummary: () => void;
   saveStatus: 'idle' | 'saved' | 'failed';
   explainKey: string | null;
   confirm: { title: string; text: string; onYes: () => void } | null;
@@ -83,6 +89,12 @@ export const useGame = create<Store>((set, get) => ({
   reactions: [],
   meeting: null,
   briefingOpen: false,
+  termSummaryView: null,
+  openTermSummary: (i) => set({ termSummaryView: i }),
+  closeTermSummary: () => {
+    const g = get().game;
+    if (g?.flags.term_pending) { const s = clone(g); s.flags.term_pending = 0; set({ game: s, termSummaryView: null, saveStatus: persist(s) }); } else set({ termSummaryView: null });
+  },
   saveStatus: 'idle',
   explainKey: null,
   confirm: null,
@@ -283,6 +295,18 @@ useGame.subscribe((st, prev) => {
   if (st.game?.gameOver && !prev.game?.gameOver && st.game !== prev.game) {
     useGame.setState({ saveStatus: persist(st.game) });
   }
+});
+
+// Anonymous measurement (see shared/telemetry.ts): where the player is, how far he gets, how it ends.
+useGame.subscribe((st, prev) => {
+  const g = st.game;
+  setContext({ screen: st.screen, turn: g?.turn ?? 0, role: g?.player.role ?? '' });
+  if (!g) return;
+  if (!prev.game) track('game_start', { role: g.player.role, device: device(), lang: getLang() });
+  else if (st.screen !== prev.screen) track('screen', { s: st.screen, turn: g.turn, role: g.player.role });
+  if (prev.game && g.turn !== prev.game.turn && (g.turn <= 3 || g.turn === 5 || g.turn === 8 || g.turn % 10 === 0)) track('turn', { turn: g.turn, role: g.player.role });
+  if (g.gameOver && !prev.game?.gameOver) track('game_end', { reason: g.gameOver.reason, turn: g.gameOver.turn, role: g.player.role });
+  if ((g.termSummaries?.length ?? 0) > (prev.game?.termSummaries?.length ?? 0)) { const t = g.termSummaries![g.termSummaries!.length - 1]; track('term', { n: t.n, cg: t.coalition.grade, pg: t.personal.grade }); }
 });
 
 export const debugActions = {

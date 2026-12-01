@@ -1,4 +1,5 @@
 import { GuideScreen } from './screens/Guide';
+import { TermSummaryModal } from './components/TermSummaryModal';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useGame } from './store/gameStore';
 import { Layout } from './components/Layout';
@@ -76,6 +77,7 @@ export default function App() {
       <DramaModal />
       <MeetingModal />
       <BriefingModal />
+      <TermSummaryModal />
       <CampaignStartModal />
       <ElectionNightModal />
       <ReactionModal />

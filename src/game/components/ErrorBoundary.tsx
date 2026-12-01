@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { deleteSave } from '../../engine/persistence/save';
+import { reportError } from '../../shared/telemetry';
 
 /** Last line of defence: a render crash shows a way out instead of a blank page. */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -7,7 +8,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 
   static getDerivedStateFromError(error: Error) { return { error }; }
 
-  componentDidCatch(error: Error, info: ErrorInfo) { console.error('Game crashed:', error, info.componentStack); }
+  componentDidCatch(error: Error, info: ErrorInfo) { console.error('Game crashed:', error, info.componentStack); reportError(error, 'render'); }
 
   render() {
     if (!this.state.error) return this.props.children;

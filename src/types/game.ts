@@ -638,6 +638,26 @@ export interface Elections {
   surplusWith?: string;
 }
 
+/** The numbers at the start of a term, to compare with its end. */
+export interface TermStart {
+  turn: number; gdp: number; unemployment: number; inflation: number; debtPct: number; soldiers: number; civilians: number;
+  laws: number; bills: number; decisions: number; approval: number; stability: number; popularity: number; reputation: number; power: number;
+  achievements: number; failures: number; memorable: number;
+}
+
+/** The summary of a term in office: the coalition's and the player's. Pairs are [at the start, at the end]. */
+export interface TermSummary {
+  n: number; fromTurn: number; toTurn: number; years: number;
+  coalition: {
+    pm: string; parties: { name: string; seats: number }[]; seats: number; stability: [number, number]; approval: [number, number]; growth: number;
+    unemployment: [number, number]; inflation: [number, number]; debt: [number, number]; laws: number; fallen: number; civilians: number; grade: string;
+  };
+  personal: {
+    role: string; roleLabel: string; journey: string[]; power: [number, number]; popularity: [number, number]; reputation: [number, number];
+    decisions: number; bills: number; lawsPassed: number; achievements: string[]; failures: string[]; memorable: string[]; grade: string;
+  };
+}
+
 export interface GameOverInfo {
   reason: 'ousted' | 'resigned' | 'coalition_failed' | 'lost_election' | 'not_elected' | 'expelled';
   title: string;
@@ -675,6 +695,9 @@ export interface Alliance {
 }
 
 export interface GameState {
+  /** the numbers at the start of the current term, and the summaries of the terms that ended */
+  termStart?: TermStart;
+  termSummaries?: TermSummary[];
   /** recent things other ministers and members did (see engine/ministerEvents.ts) */
   incidents?: Incident[];
   /** which cast the game is played with: the real parties and politicians, or the fictional one */

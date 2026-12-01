@@ -15,6 +15,7 @@ import { ROLE_NAMES } from '../../engine/roles';
 import { serialize, deserialize, saveGame, storageDiagnostics } from '../../engine/persistence/save';
 import type { Domain } from '../../types/game';
 import { resetTutorial } from '../components/Tutorial';
+import { setTelemetry, telemetryOn } from '../../shared/telemetry';
 import { DecideButton } from '../components/Overlay';
 import { RacePanel } from '../components/RacePanel';
 import { PositionPanel } from '../components/PositionPanel';
@@ -182,6 +183,7 @@ export function AdvisorScreen() {
 
 export function CareerScreen() {
   const s = useGame((x) => x.game)!;
+  const openSummary = useGame((x) => x.openTermSummary);
   const me = s.politicians[s.player.politicianId];
   const [area, setArea] = useState('economy');
   const domain: Domain = WORK_AREAS.find((a) => a.id === area)?.domain ?? 'economy';
@@ -217,6 +219,11 @@ export function CareerScreen() {
         </Section>
         <RacePanel s={s} />
         <PositionPanel s={s} />
+        {(s.termSummaries?.length ?? 0) > 0 && (
+          <Section title="סיכומי קדנציות" icon="🗳️">
+            <div className="flex flex-wrap gap-2">{s.termSummaries!.map((t, i) => <button key={i} className="btn btn-sm" onClick={() => openSummary(i)}>{`קדנציה ${t.n} · ציון ${t.coalition.grade}/${t.personal.grade}`}</button>)}</div>
+          </Section>
+        )}
         <Section title="להתקדם" icon="🪜">
           <div className="flex flex-wrap gap-2">
             <ActionButton id="support_leader" className="btn btn-sm">🙌 גיבוי למנהיג</ActionButton>
@@ -243,6 +250,7 @@ export function CareerScreen() {
 
 export function SaveScreen() {
   const s = useGame((x) => x.game)!;
+  const [, setTick] = useState(0);
   const quit = useGame((x) => x.quitToMenu);
   const status = useGame((x) => x.saveStatus);
   const setReqFreq = useGame((x) => x.setRequestFreq);
@@ -297,6 +305,10 @@ export function SaveScreen() {
       <div className="card flex items-center justify-between gap-2">
         <span className="text-sm">🎓 מדריך המשחק</span>
         <button className="btn btn-sm" data-tip="מפעיל מחדש את הסיור המודרך בין המסכים. לא משפיע על מצב המשחק" onClick={() => { resetTutorial(); useGame.getState().setScreen('dashboard'); }}>הצג שוב</button>
+      </div>
+      <div className="card flex items-center justify-between gap-2">
+        <span className="text-sm">📊 שליחת נתוני שימוש ושגיאות אנונימיים</span>
+        <button className="btn btn-sm" aria-pressed={telemetryOn()} data-tip="נתונים אנונימיים בלבד: מסך, תור ותקלות. בלי שם, מייל או כתובת. עוזר לשפר את המשחק" onClick={() => { setTelemetry(!telemetryOn()); setTick((n) => n + 1); }}>{telemetryOn() ? 'פעיל' : 'כבוי'}</button>
       </div>
       <div className="card flex flex-wrap items-center gap-2">
         <span className="text-sm flex-1">🔒 פרטיות ונגישות</span>

@@ -5,6 +5,7 @@
 // population → crises → politics → parliament → polls → elections →
 // career → game over → news/briefing.
 // ============================================================
+import { ensureTermStart } from './termSummary';
 import { dayNumber, daysBetween, electionDate, inCampaign, nextTurnDate, stepsForDays, turnsUntilElection } from './calendar';
 import { MAJORITY } from '../data/world';
 import { chance } from './rng';
@@ -53,6 +54,7 @@ export function canAdvance(s: GameState): string | null {
 export function advanceTurn(s0: GameState): GameState {
   if (canAdvance(s0)) return s0;
   const s = clone(s0);
+  ensureTermStart(s);
   const before = snapshot(s);
   s.turnLog = [];
 
