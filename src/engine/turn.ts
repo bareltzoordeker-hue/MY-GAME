@@ -6,6 +6,7 @@
 // career → game over → news/briefing.
 // ============================================================
 import { ensureTermStart } from './termSummary';
+import { evaluateAchievements } from './achievements';
 import { dayNumber, daysBetween, electionDate, inCampaign, nextTurnDate, stepsForDays, turnsUntilElection } from './calendar';
 import { MAJORITY } from '../data/world';
 import { chance } from './rng';
@@ -140,6 +141,7 @@ export function advanceTurn(s0: GameState): GameState {
   if (!s.gameOver) {
     syncRole(s);
     updateCareer(s, days / 30.4);
+    evaluateAchievements(s);
     if (s.flags.expel && s.parties[s.player.partyId].leaderId !== s.player.politicianId) {
       setGameOver(s, 'expelled', 'המנהיג הוציא אותך מהמפלגה');
     }

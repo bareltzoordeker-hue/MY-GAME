@@ -281,6 +281,7 @@ export function resolveDilemma(s: GameState, it: InboxItem, opt: string): Reacti
   const loyalty: Record<string, number> = {};
   for (const [k, v] of Object.entries(o.fx.loyalty ?? {})) { const id = k === 'leader' ? leaderId : k === 'minister' ? minister?.id : k; if (id) loyalty[id] = (loyalty[id] ?? 0) + v; }
   applyEffects(s, { ...o.fx, loyalty });
+  s.flags.dilemmas = (s.flags.dilemmas ?? 0) + 1;
   return R(o.label, 'approved', o.result, d.title);
 }
 

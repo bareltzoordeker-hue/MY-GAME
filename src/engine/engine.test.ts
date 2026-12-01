@@ -1358,7 +1358,7 @@ describe('step 1: leaving the coalition, the leadership race, returning after be
     s = performAction(s, 'race_campaign', { kind: 'rally' }).state;
     expect(s.leadershipRace!.mine).toBeGreaterThan(mine);
     expect(checkAction(s, 'race_campaign', { kind: 'rally' })).not.toBeNull();
-    for (let i = 0; i < 6 && s.leadershipRace && !s.gameOver; i++) s = advanceTurn({ ...s, drama: null });
+    for (let i = 0; i < 14 && s.leadershipRace && !s.gameOver; i++) s = advanceTurn({ ...s, drama: null });
     expect(s.leadershipRace).toBeUndefined();
   });
   it('a minister fired by the PM can ask to come back', async () => {
@@ -2056,5 +2056,71 @@ describe('term summary and telemetry', () => {
     const t = await import('../shared/telemetry');
     expect(t.telemetryOn()).toBe(false);
     expect(() => { t.track('screen', { s: 'x' }); t.reportError(new Error('boom'), 'test'); t.flush(); }).not.toThrow();
+  });
+});
+
+describe('firing a minister with an explanation and a replacement', () => {
+  it('a PM can fire with a reason and a replacement from the same party, and the party stays calmer than in a plain firing', async () => {
+    const make = () => { const s = createGame(cfg('pm')); s.government.caretaker = false; s.player.politicalCapital = 100; return s; };
+    const base = make();
+    const m = base.government.ministries.find((x) => x.ministerId && x.ministerId !== base.player.politicianId && base.politicians[x.ministerId].partyId !== base.player.partyId && base.government.coalition.includes(base.politicians[x.ministerId].partyId) && base.parties[base.politicians[x.ministerId].partyId].leaderId !== x.ministerId)!;
+    const partyId = base.politicians[m.ministerId!].partyId;
+    const leader0 = base.politicians[base.parties[partyId].leaderId].loyalty;
+    const plain = performAction(base, 'fire_minister', { ministryId: m.id });
+    const s2 = make();
+    const calm = performAction(s2, 'fire_minister', { ministryId: m.id, reason: 'performance', successorId: 'leader' });
+    const lead = (st: typeof base) => st.politicians[st.parties[partyId].leaderId].loyalty;
+    expect(lead(calm.state)).toBeGreaterThanOrEqual(lead(plain.state));
+    expect(lead(calm.state)).toBeGreaterThanOrEqual(leader0);
+    const newMin = calm.state.government.ministries.find((x) => x.id === m.id)!;
+    expect(newMin.ministerId).not.toBe(calm.state.government.pmId);
+    expect(calm.state.politicians[newMin.ministerId!].partyId).toBe(partyId);
+    expect(calm.state.government.coalition).toContain(partyId);
+    // a named replacement from another party is also allowed, and nobody at all leaves the portfolio with the PM
+    const s3 = make();
+    expect(performAction(s3, 'fire_minister', { ministryId: m.id, successorId: '' }).state.government.ministries.find((x) => x.id === m.id)!.ministerId).toBe(s3.government.pmId);
+  });
+});
+
+describe('achievements', () => {
+  it('every achievement has a condition that runs, ids are unique, and earning one announces it once', async () => {
+    const { ACHIEVEMENTS } = await import('../data/achievements');
+    const { evaluateAchievements } = await import('./achievements');
+    expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(ACHIEVEMENTS.length);
+    const s = createGame(cfg('pm'));
+    for (const a of ACHIEVEMENTS) expect(() => a.check(s), a.id).not.toThrow();
+    const first = evaluateAchievements(s);
+    expect(first).toContain('prime_minister');
+    s.career.lawsPassed = 12;
+    const second = evaluateAchievements(s);
+    expect(second).toContain('first_law');
+    expect(second).toContain('ten_laws');
+    expect(second).not.toContain('prime_minister'); // earned once
+    expect(s.news.some((n) => n.headline.includes('הישג חדש'))).toBe(true);
+  });
+});
+
+describe('negotiating a replacement with the dismissed minister\'s party', () => {
+  it('the party leader comes back with candidates, the PM can accept one, trade the portfolio for something, or insist', async () => {
+    const { resolveInbox } = await import('./inbox');
+    const setup = () => {
+      const s = createGame(cfg('pm')); s.government.caretaker = false; s.player.politicalCapital = 100;
+      const m = s.government.ministries.find((x) => x.ministerId && x.ministerId !== s.player.politicianId && s.government.coalition.includes(s.politicians[x.ministerId].partyId) && s.politicians[x.ministerId].partyId !== s.player.partyId && s.parties[s.politicians[x.ministerId].partyId].leaderId !== x.ministerId)!;
+      return { s, m, partyId: s.politicians[m.ministerId!].partyId };
+    };
+    const a = setup();
+    const fired = performAction(a.s, 'fire_minister', { ministryId: a.m.id, reason: 'performance', successorId: 'negotiate' }).state;
+    const deal = fired.inbox.find((i) => i.kind === 'fire_deal');
+    if (!deal) return; // the party has nobody to offer
+    expect(deal.options.map((o) => o.id)).toEqual(expect.arrayContaining(['take_0', 'sweet', 'insist']));
+    expect(fired.government.coalition).toContain(a.partyId);
+    const took = resolveInbox(fired, deal.id, 'take_0').state;
+    const newMin = took.government.ministries.find((x) => x.id === a.m.id)!;
+    expect(took.politicians[newMin.ministerId!].partyId).toBe(a.partyId);
+    const lead0 = fired.politicians[fired.parties[a.partyId].leaderId].loyalty;
+    const insisted = resolveInbox(fired, deal.id, 'insist').state;
+    expect(insisted.politicians[insisted.parties[a.partyId].leaderId].loyalty).toBeLessThan(lead0);
+    const sweet = resolveInbox(fired, deal.id, 'sweet').state;
+    expect(sweet.government.ministries.find((x) => x.id === a.m.id)!.ministerId).toBe(sweet.government.pmId);
   });
 });

@@ -16,6 +16,7 @@ import type { GameState, Ideology, Politician } from '../../types/game';
 import { Caricature } from '../../shared/components/Caricature';
 import { AlliancesSection } from './Alliances';
 import { SpeakerPanel } from '../components/SpeakerPanel';
+import { FireMinisterModal } from '../components/FireMinisterModal';
 import { MinistryFilter, matchesQuery } from '../components/MinistryFilter';
 import { DEMAND_ICON } from './Coalition';
 import { CampaignPanel } from './Campaign';
@@ -84,6 +85,7 @@ function AgreementSection({ s }: { s: GameState }) {
 export function GovernmentScreen() {
   const s = useGame((x) => x.game)!;
   const pm = isPM(s);
+  const [firing, setFiring] = useState<string | null>(null);
   const [a, setA] = useState('');
   const [b, setB] = useState('');
   const cands = ministerCandidates(s);
@@ -106,6 +108,7 @@ export function GovernmentScreen() {
           <ActionButton id="early_elections" className="btn btn-sm btn-danger" confirm="לפזר את הכנסטון? הבחירות יתקיימו בתוך כ-90 יום.">🗳️ הקדמת בחירות</ActionButton></div>}
       </Section>
       <AgreementSection s={s} />
+      {firing && <FireMinisterModal s={s} ministryId={firing} onClose={() => setFiring(null)} />}
       <Section title="שרים ומשרדים" icon="🏛️">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {s.government.ministries.map((m) => {
@@ -126,7 +129,7 @@ export function GovernmentScreen() {
                       ))}
                     </select>
                     {min && min.id !== s.player.politicianId && <ActionButton id="network" params={{ politicianId: min.id }} className="btn btn-sm">☕</ActionButton>}
-                    {min && min.id !== s.player.politicianId && <ActionButton id="fire_minister" params={{ ministryId: m.id }} className="btn btn-sm btn-danger" confirm={`לפטר את ${min.name}? הוא יזכור.`}>🔥</ActionButton>}
+                    {min && min.id !== s.player.politicianId && <button className="btn btn-sm btn-danger" data-tip="פיטורי שר: להסביר למה ולבחור מחליף" onClick={() => setFiring(m.id)}>🔥</button>}
                     {!m.services.length && !m.categories.length && m.id !== 'finance' && <ActionButton id="remove_ministry" params={{ ministryId: m.id }} className="btn btn-sm">🗑️</ActionButton>}
                   </div>
                 )}

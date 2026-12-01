@@ -9,6 +9,7 @@ import {
 import { resolveInbox } from '../../engine/inbox';
 import { markRead } from '../../engine/chat';
 import { device, setContext, track } from '../../shared/telemetry';
+import { saveAchievements } from '../achievementsStore';
 import { getLang } from '../../shared/i18n';
 import { briefCabinet, deleteSavedPlan, persuadeMember, planHasbara, savePlan, type StrikePlan } from '../../engine/strikePlan';
 import { answerBargain, answerOffer, playMove, sendChatSmart, type BargainAnswer, type Move, type OfferAnswer } from '../../engine/chatMoves';
@@ -22,7 +23,7 @@ import { breakAlliance, proposeAlliance } from '../../engine/alliances';
 
 export type ScreenId =
   | 'dashboard' | 'state' | 'economy' | 'budget' | 'population' | 'parliament' | 'government' | 'party' | 'ministry'
-  | 'news' | 'polls' | 'projects' | 'laws' | 'crises' | 'map' | 'advisor' | 'career' | 'save' | 'relations' | 'security' | 'chat' | 'promises' | 'foreign' | 'econoffice' | 'guide';
+  | 'news' | 'polls' | 'projects' | 'laws' | 'crises' | 'map' | 'advisor' | 'career' | 'save' | 'relations' | 'security' | 'chat' | 'promises' | 'foreign' | 'econoffice' | 'guide' | 'achievements';
 
 interface Store {
   game: GameState | null;
@@ -306,6 +307,7 @@ useGame.subscribe((st, prev) => {
   else if (st.screen !== prev.screen) track('screen', { s: st.screen, turn: g.turn, role: g.player.role });
   if (prev.game && g.turn !== prev.game.turn && (g.turn <= 3 || g.turn === 5 || g.turn === 8 || g.turn % 10 === 0)) track('turn', { turn: g.turn, role: g.player.role });
   if (g.gameOver && !prev.game?.gameOver) track('game_end', { reason: g.gameOver.reason, turn: g.gameOver.turn, role: g.player.role });
+  if ((g.unlocked?.length ?? 0) > (prev.game?.unlocked?.length ?? 0)) saveAchievements(g.unlocked ?? []);
   if ((g.termSummaries?.length ?? 0) > (prev.game?.termSummaries?.length ?? 0)) { const t = g.termSummaries![g.termSummaries!.length - 1]; track('term', { n: t.n, cg: t.coalition.grade, pg: t.personal.grade }); }
 });
 

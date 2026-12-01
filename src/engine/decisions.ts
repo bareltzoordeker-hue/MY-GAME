@@ -31,7 +31,9 @@ import { CHANNEL_BY_ID, FRONT_BY_ID, OPERATION_BY_ID, UNIT_BY_ID, type ChannelId
 import { decisionReactions } from './reactions';
 import { INTERNAL_BY_ID } from '../data/internalSecurity';
 import { canUseInternalSecurity, cabinetVote, confidenceMeasure, executeOperation, mediatedCeasefire, normalization, openChannel, securityRole, transferArea, takeBackArea, unitTraining, world, intelFreshOf, setIntelFresh, stockOf, type CbmKind } from './security';
-import { assignMinister, createMinistry, getMinistry, mergeMinistries, partyLeavesCoalition, removeMinistry } from './government';
+import { assignMinister, createMinistry, getMinistry, mergeMinistries, ministerCandidates, partyLeavesCoalition, removeMinistry } from './government';
+import { expertiseIn } from './expertise';
+import { postFireDeal } from './fireDeal';
 import { ideologyDistance, partyStance, proposeBill, repealLaw, voteBudget } from './parliament';
 import { coalitionSeats, computeShares, seatsFromShares } from './polls';
 import { cancelProject, startProject } from './projects';
@@ -285,26 +287,46 @@ def({
 });
 
 def({
-  id: 'fire_minister', title: 'פיטורי שר', icon: '📤', category: 'government', level: 'medium', capital: 5,
-  description: 'העברת שר מתפקידו. התיק עובר לראש הממשלה. השר ומפלגתו יזכרו את זה.',
+  id: 'fire_minister', title: 'פיטורי שר', icon: '📤', category: 'government', level: 'medium', capital: (_s, p) => 5 + (str(p, 'reason') ? 1 : 0),
+  description: 'העברת שר מתפקידו. אפשר להסביר למה, לבחור מי יחליף אותו (גם מאותה מפלגה, או שראש המפלגה יציע מועמד), וכך לפטר בלי שהמפלגה תיפגע ותפרוש מהממשלה.',
   unavailable: (s, p) => {
     if (!getCapabilities(s).canManageGovernment) return 'רק ראש הממשלה';
     const m = getMinistry(s, str(p, 'ministryId'));
     if (!m?.ministerId || m.ministerId === s.player.politicianId) return 'אין שר לפטר';
+    const succ = str(p, 'successorId');
+    if (succ && succ !== 'leader' && succ !== 'best' && (!s.politicians[succ] || !s.politicians[succ].active)) return 'המחליף שנבחר לא זמין';
     return null;
   },
   run: (s, p) => {
     const m = getMinistry(s, str(p, 'ministryId'))!;
     const min = s.politicians[m.ministerId!];
+    const reason = str(p, 'reason');
+    const mode = str(p, 'successorId');
+    const lead = s.parties[min.partyId].leaderId;
+    // who replaces him: the best of his own party, the party leader's nominee, a named person, or nobody (the PM holds the portfolio)
+    const pool = ministerCandidates(s).filter((c) => c.partyId === min.partyId && c.id !== min.id && !c.ministryId && !c.isPlayer);
+    const best = [...pool].sort((a, b) => expertiseIn(b, m.domain) + b.power * 0.4 - (expertiseIn(a, m.domain) + a.power * 0.4))[0];
+    const negotiating = mode === 'negotiate' && pool.length > 0;
+    const succ = mode === 'leader' || mode === 'best' ? best : mode && mode !== 'negotiate' ? s.politicians[mode] : undefined;
     min.ministryId = null;
     m.ministerId = s.government.pmId;
-    remember(s, min.id, 'fired', `פוטר מ${m.name}`, -30);
-    const lead = s.parties[min.partyId].leaderId;
-    if (lead !== min.id) remember(s, lead, 'insult', `פיטרת את ${min.name} שלנו`, -8);
-    applyEffects(s, { stability: min.partyId !== s.player.partyId ? -5 : -1, playerPopularity: min.popularity < 30 ? 2 : -1 });
-    addNews(s, `${min.name} הועבר מתפקידו כ${m.name.replace('משרד ה', 'שר ה')}`, 'neutral', '📤');
+    if (succ) assignMinister(s, m.id, succ.id);
+    const calm = (!!succ && succ.partyId === min.partyId) || negotiating;
+    const why = ({ performance: 'בגלל ביצועי המשרד', scandal: 'בעקבות פרשה', policy: 'בשל חילוקי דעות על המדיניות' } as Record<string, string>)[reason];
+    remember(s, min.id, 'fired', `פוטר מ${m.name}`, reason ? -15 : -30);
+    if (lead !== min.id) {
+      if (calm && mode === 'leader') { s.politicians[lead].loyalty = clamp(s.politicians[lead].loyalty + 3); }
+      else remember(s, lead, 'insult', `פיטרת את ${min.name} שלנו`, calm ? -2 : reason ? -4 : -8);
+    }
+    const fine = reason === 'performance' && (m.satisfaction ?? 60) < 50 || reason === 'scandal';
+    s.flags.fired_ministers = (s.flags.fired_ministers ?? 0) + 1;
+    applyEffects(s, { stability: calm ? -1 : min.partyId !== s.player.partyId ? -5 : -1, playerPopularity: fine ? 2 : min.popularity < 30 ? 2 : -1 });
+    addNews(s, `${min.name} הועבר מתפקידו כ${m.name.replace('משרד ה', 'שר ה')}${why ? `, ${why}` : ''}`, 'neutral', '📤');
+    if (succ) addNews(s, `${succ.name} מונה לשר במקומו`, 'neutral', '🆕');
     logEvent(s, '📤', `פיטרת את ${min.name}`, 2, 'neutral', 'government');
-    return { title: `${min.name} פוטר`, people: [{ icon: '😠', label: min.name, text: pick(s, ['זו החלטה פוליטית ולא מקצועית.', 'למדתי על כך מהתקשורת. זה לא ראוי.', 'אשקול את צעדיי הבאים.']), tone: 'bad' }] };
+    const people = [{ icon: calm ? '😐' : '😠', label: min.name, text: pick(s, reason ? ['הבנתי את ההסבר, גם אם אני לא מסכים איתו.', 'אני מצטער שזה נגמר כך. אכבד את ההחלטה.'] : ['זו החלטה פוליטית ולא מקצועית.', 'למדתי על כך מהתקשורת. לא ככה מתייחסים לשותפים.']), tone: 'bad' as const }];
+    if (negotiating) postFireDeal(s, m.id, min.id);
+    return { title: `${min.name} פוטר`, subtitle: succ ? `${succ.name} מחליף אותו` : negotiating ? 'מפלגתו תציע מועמדים: ההצעה מחכה בהחלטות הממתינות' : 'התיק עבר זמנית לראש הממשלה', people };
   },
 });
 
@@ -476,6 +498,7 @@ def({
         else people0.push({ icon: '🙂', label: leader0.name, text: 'הימנעות מכובדת. לא תמיד צריך להצביע.', tone: 'good' });
       }
       applyEffects(s, { playerReputation: 1 });
+      s.flags.abstained = (s.flags.abstained ?? 0) + 1;
       return { title: `נמנעת בהצבעה על ${b.title}`, people: people0 };
     }
     b.push = Math.max(-60, Math.min(60, b.push + (forIt ? 4 : -4)));

@@ -979,3 +979,20 @@
 מפלגות הקואליציה: {} ||| Coalition parties: {0} ||| أحزاب الائتلاف: {0}
 קדנציה {} · ציון {}/{} ||| Term {0} · grade {1}/{2} ||| الولاية {0} · الدرجة {1}/{2}
 אם כבר שואלים: {} ||| Since you ask: {0} ||| بما أنك تسأل: {0}
+
+הישג חדש: {} ||| New achievement: {0} ||| إنجاز جديد: {0}
+{} מתוך {} הישגים. ההישגים נשמרים בדפדפן בין משחקים. ||| {0} of {1} achievements. The achievements are kept in the browser between games. ||| {0} من أصل {1} إنجازًا. تُحفظ الإنجازات في المتصفح بين الألعاب.
+{} · מומחיות {} ||| {0} · expertise {1} ||| {0} · خبرة {1}
+ראש המפלגה ({}) מציע מועמד ||| The party leader ({0}) proposes a candidate ||| رئيس الحزب ({0}) يقترح مرشحًا
+{} מונה לשר במקומו ||| {0} was appointed minister in their place ||| عُيّن {0} وزيرًا مكانه
+{} מחליף אותו ||| {0} replaces them ||| {0} يحل محله
+{}: מי ייכנס לתפקיד ב{}? ||| {0}: who will take the post in the {1}? ||| {0}: من سيتولى المنصب في {1}؟
+"פיטרת את {}. אנחנו לא יוצאים מהממשלה, אבל התיק שלנו. אלה המועמדים שלנו, או שנוותר על התיק בתמורה למשהו אחר." ||| "You dismissed {0}. We are not leaving the government, but the portfolio is ours. These are our candidates, or we will give up the portfolio in return for something else." ||| "أقلت {0}. لن نخرج من الحكومة لكن الحقيبة لنا. هؤلاء مرشحونا أو نتخلى عن الحقيبة مقابل شيء آخر."
+{} מונה לשר במשרד {} בהסכמת מפלגתו ||| {0} was appointed minister of {1} with the consent of their party ||| عُيّن {0} وزيرًا في وزارة {1} بموافقة حزبه
+הסכמת על {} כשר חדש ||| You agreed on {0} as the new minister ||| اتفقت على {0} وزيرًا جديدًا
+{} מונה ||| {0} was appointed ||| عُيّن {0}
+{}: "תודה על ההבנה. לא תתאכזב." ||| {0}: "Thank you for understanding. You will not be disappointed." ||| {0}: "شكرًا على تفهمك. لن تخيب ظنك."
+{}: "קיבלנו את מה שביקשנו. נמשיך לשתף פעולה." ||| {0}: "We got what we asked for. We will keep cooperating." ||| {0}: "حصلنا على ما طلبناه. سنواصل التعاون."
+{}: "זה לא ישכח. הסיעה שלנו לא אוהבת שמתייחסים אלינו ככה." ||| {0}: "This will not be forgotten. Our faction does not like being treated this way." ||| {0}: "لن يُنسى هذا. كتلتنا لا تحب أن يُعاملوها هكذا."
+{} פוטר ||| {0} was dismissed ||| أُقيل {0}
+{} הועבר מתפקידו כ{}, {} ||| {0} was removed from the post of {1}, {2} ||| أُزيح {0} من منصب {1}، {2}

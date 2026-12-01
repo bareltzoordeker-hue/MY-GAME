@@ -151,6 +151,7 @@ export function respondToIncident(s: GameState, inc: Incident, response: Inciden
   };
   inc.resolved = true;
   if (response === 'hearing') {
+    s.flags.hearings = (s.flags.hearings ?? 0) + 1;
     const win = chance(s, clamp(0.4 + s.politicians[s.player.politicianId].power / 200, 0.3, 0.8));
     applyEffects(s, { playerReputation: 3, playerPopularity: 2, ...(actor ? { loyalty: { [actor.id]: -3 } } : {}) });
     if (win) { undo(0.6); addNews(s, `${actor?.name ?? 'הנוגע בדבר'} הודה בשימוע שטעה`, 'good', '🎙️'); return { title: 'השימוע הצליח', text: `${actor?.name ?? 'הנוגע בדבר'} נאלץ להסביר את עצמו, ונסוג בחלקו.` }; }

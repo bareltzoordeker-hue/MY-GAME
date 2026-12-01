@@ -697,6 +697,8 @@ export interface Alliance {
 export interface GameState {
   /** the numbers at the start of the current term, and the summaries of the terms that ended */
   termStart?: TermStart;
+  /** the achievements earned in this game (ids, see data/achievements.ts) */
+  unlocked?: string[];
   termSummaries?: TermSummary[];
   /** recent things other ministers and members did (see engine/ministerEvents.ts) */
   incidents?: Incident[];

@@ -12,6 +12,7 @@ import { resolveRotation } from './coalitionDeals';
 import { mergeParties } from './relations';
 import { resolveMinisterRequest } from './ministerRequests';
 import { resolveDilemma, resolvePositionOffer } from './positions';
+import { resolveFireDeal } from './fireDeal';
 
 const R = (title: string, status: Reaction['status'], quip?: string, people: Reaction['people'] = []): Reaction => ({ title, status, stats: [], groups: [], people, quip });
 
@@ -36,6 +37,7 @@ function handle(s: GameState, it: InboxItem, opt: string): Reaction | null {
   if (it.kind.startsWith('mreq_')) return resolveMinisterRequest(s, it, opt);
   if (it.kind === 'pos_offer') return resolvePositionOffer(s, it, opt);
   if (it.kind === 'cmt_dilemma') return resolveDilemma(s, it, opt);
+  if (it.kind === 'fire_deal') return resolveFireDeal(s, it, opt);
   const from = it.fromId ? s.politicians[it.fromId] : undefined;
   const name = from?.name ?? '';
   const cat = it.payload.category as BudgetCategory | undefined;
